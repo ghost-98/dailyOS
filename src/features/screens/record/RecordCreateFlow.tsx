@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { Activity, Banknote, Bed, CalendarCheck2, CalendarDays, Camera, HeartPulse, NotebookPen, Plus, Sunrise, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormField } from "@/components/ui/FormField";
+import { showErrorToast, showToast } from "@/components/ui/Toast";
+import { MOOD_FACES, ScaleInput } from "@/components/ui/ScaleInput";
+import { QUICK_DRAFT_KEY } from "@/features/capture/QuickCapture";
+import type { QuickCaptureDraft } from "@/features/capture/parseQuickCapture";
 import { MobileSheetSubmitButton } from "@/components/ui/MobileSheetSubmitButton";
 import type { CalendarEvent } from "@/features/calendar/data";
 import { formatDateKey, formatFullDate, getRoundedCurrentTime } from "@/features/calendar/dateUtils";
@@ -12,7 +16,6 @@ import { createPersonInDb, fetchPeopleFromDb } from "@/features/data/people/api"
 import { PeoplePickerField } from "@/components/shared/people/PeoplePickerField";
 import { PlaceSearchField } from "@/components/shared/places/PlaceSearchField";
 import type { DailyLogRecord, LifeMediaUploadInput, LifePhotoRecord, PlanPlace, PersonRecord, TaskItem, WeightRecord, WorkoutSession, LifeActivityRecord } from "@/types/domain";
-import { confirmAction } from "@/lib/actionGuards";
 import { RecordLinkTargetField } from "@/features/screens/record/components/RecordLinkTargetField";
 import type { RecordLinkTargetOption } from "@/features/screens/record/components/RecordLinkTargetField";
 import type { RecordLinkedTarget } from "@/features/records/targets/linkedTarget";
@@ -59,6 +62,20 @@ export function RecordCreateFlow() {
   const [step, setStep] = useState<"choose" | CreateType>(() => editType ?? createType ?? "choose");
   const [people, setPeople] = useState<PersonRecord[]>([]);
   const [message, setMessage] = useState("");
+  const [hour, setHour] = useState<number | null>(null);
+  useEffect(() => setHour(new Date().getHours()), []);
+  // 한 줄 입력의 "자세히"에서 넘어온 초안. 한 번 읽고 비운다.
+  const [quickDraft, setQuickDraft] = useState<QuickCaptureDraft | null>(null);
+  useEffect(() => {
+    if (editType) return;
+    try {
+      const raw = sessionStorage.getItem(QUICK_DRAFT_KEY);
+      sessionStorage.removeItem(QUICK_DRAFT_KEY);
+      if (raw) setQuickDraft(JSON.parse(raw) as QuickCaptureDraft);
+    } catch {
+      // 초안이 없거나 저장소가 막히면 빈 폼을 쓴다.
+    }
+  }, [editType]);
 
   useEffect(() => {
     if (editType) return;
@@ -78,8 +95,11 @@ export function RecordCreateFlow() {
     };
   }, []);
 
+  const returnTo = searchParams.get("return");
   const finish = () => {
-    router.push("/m/day");
+    showToast(editType ? "수정했어요." : "저장했어요.");
+    // 저장 후에는 들어온 화면(또는 그날의 하루 화면)으로 돌아가 흐름을 유지한다.
+    router.push(returnTo && returnTo.startsWith("/m/") ? returnTo : `/m/day?date=${defaultDate}`);
   };
 
   const renderChoice = ({ key, icon: Icon, label }: (typeof CREATE_CHOICES)[number]) => (
@@ -115,7 +135,7 @@ export function RecordCreateFlow() {
         {step === "choose" ? (
           <div className="record-create-flow">
             <div className="record-create-flow__choices record-create-flow__choices--mobile">
-              {CREATE_CHOICES.map(renderChoice)}
+              {orderChoicesByTime(CREATE_CHOICES, hour).map(renderChoice)}
             </div>
             <div className="desktop-record-groups">
               {createGroups.map(({ label, types }) => (
@@ -132,7 +152,7 @@ export function RecordCreateFlow() {
 
         {step === "activity" ? (
           <ActivityCreateForm
-            key={editType === "activity" ? data.activities.find((item) => item.id === editId)?.id ?? "activity-loading" : "activity-create"}
+            key={editType === "activity" ? data.activities.find((item) => item.id === editId)?.id ?? "activity-loading" : quickDraft ? "activity-quick" : "activity-create"}
             defaultDate={defaultDate}
             initialActivity={editType === "activity" ? data.activities.find((item) => item.id === editId) : undefined}
             message={message}
@@ -145,6 +165,7 @@ export function RecordCreateFlow() {
               setMessage("활동을 추가했어요.");
             }}
             people={people}
+            prefill={quickDraft?.kind === "activity" ? quickDraftToActivity(quickDraft) : undefined}
           />
         ) : null}
 
@@ -261,35 +282,39 @@ function ActivityCreateForm({
   onMessage,
   onSave,
   people,
+  prefill,
 }: {
   defaultDate: string;
   initialActivity?: LifeActivityRecord;
+  prefill?: Partial<LifeActivityRecord>;
   message: string;
   onBack: () => void;
   onCreatePerson: (name: string) => Promise<PersonRecord | null>;
   onDone: () => void;
   onMessage: (value: string) => void;
-  onSave: (activity: LifeActivityRecord) => Promise<unknown> | void;
+  onSave: (activity: LifeActivityRecord) => Promise<void> | void;
   people: PersonRecord[];
 }) {
-  const [date, setDate] = useState(initialActivity?.date ?? defaultDate);
-  const [title, setTitle] = useState(initialActivity?.title ?? "");
-  const [category, setCategory] = useState(initialActivity?.category ?? "기타");
+  const seed: Partial<LifeActivityRecord> | undefined = initialActivity ?? prefill;
+  const [date, setDate] = useState(seed?.date ?? defaultDate);
+  const [mood, setMood] = useState<number | undefined>(seed?.mood);
+  const [title, setTitle] = useState(seed?.title ?? "");
+  const [category, setCategory] = useState(seed?.category ?? "기타");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [customCategory, setCustomCategory] = useState("");
   const [isCategoryEditorOpen, setIsCategoryEditorOpen] = useState(false);
-  const [startTime, setStartTime] = useState(initialActivity?.startTime ?? getRoundedCurrentTime());
-  const [endTime, setEndTime] = useState(initialActivity?.endTime ?? "");
-  const [hasTime, setHasTime] = useState(!(initialActivity?.isAllDay ?? false));
-  const [hasEndTime, setHasEndTime] = useState(Boolean(initialActivity?.endTime));
+  const [startTime, setStartTime] = useState(seed?.startTime ?? getRoundedCurrentTime());
+  const [endTime, setEndTime] = useState(seed?.endTime ?? "");
+  const [hasTime, setHasTime] = useState(!(seed?.isAllDay ?? false));
+  const [hasEndTime, setHasEndTime] = useState(Boolean(seed?.endTime));
   const [place, setPlace] = useState<PlanPlace | undefined>(() => toActivityPlace(initialActivity, "place"));
   const [startPlace, setStartPlace] = useState<PlanPlace | undefined>(() => toActivityPlace(initialActivity, "startPlace"));
   const [endPlace, setEndPlace] = useState<PlanPlace | undefined>(() => toActivityPlace(initialActivity, "endPlace"));
-  const [transportMode, setTransportMode] = useState(initialActivity?.transportMode ?? "");
-  const [companions, setCompanions] = useState<string[]>(() => initialActivity?.companions?.split(",").map((item) => item.trim()).filter(Boolean) ?? []);
-  const [food, setFood] = useState(initialActivity?.food ?? "");
-  const [expenseAmount, setExpenseAmount] = useState(initialActivity?.expenseAmount ? String(initialActivity.expenseAmount) : "");
-  const [memo, setMemo] = useState(initialActivity?.memo ?? "");
+  const [transportMode, setTransportMode] = useState(seed?.transportMode ?? "");
+  const [companions, setCompanions] = useState<string[]>(() => seed?.companions?.split(",").map((item) => item.trim()).filter(Boolean) ?? []);
+  const [food, setFood] = useState(seed?.food ?? "");
+  const [expenseAmount, setExpenseAmount] = useState(seed?.expenseAmount ? String(seed.expenseAmount) : "");
+  const [memo, setMemo] = useState(seed?.memo ?? "");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -328,7 +353,6 @@ function ActivityCreateForm({
 
   const save = async () => {
     if (!title.trim()) return;
-    if (!confirmAction(initialActivity ? "활동 수정을 저장할까요?" : "활동을 추가할까요?")) return;
     setIsSaving(true);
     try {
       await onSave({
@@ -363,9 +387,12 @@ function ActivityCreateForm({
         endPlaceProviderId: category === "이동" ? endPlace?.providerPlaceId : undefined,
         transportMode: category === "이동" ? transportMode.trim() || undefined : undefined,
         food: category === "식사" ? food.trim() || undefined : undefined,
+        mood,
       });
       onMessage(initialActivity ? "활동을 수정했어요." : "활동을 추가했어요.");
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }
@@ -484,6 +511,9 @@ function ActivityCreateForm({
         <FormField label="지출">
           <input inputMode="numeric" placeholder="0" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value.replace(/[^\d]/g, ""))} />
         </FormField>
+        <FormField label="기분">
+          <ScaleInput ariaLabel="활동 기분" labels={MOOD_FACES} onChange={setMood} value={mood} />
+        </FormField>
         <FormField label="메모">
           <textarea placeholder="간단한 메모" value={memo} onChange={(event) => setMemo(event.target.value)} />
         </FormField>
@@ -522,7 +552,6 @@ function PhotoCreateForm({
 
   const save = async () => {
     if ((!initialPhoto && files.length === 0) || isSaving) return;
-    if (!confirmAction(initialPhoto ? "사진 수정을 저장할까요?" : "사진을 추가할까요?")) return;
 
     setIsSaving(true);
     try {
@@ -530,6 +559,8 @@ function PhotoCreateForm({
       else await onSavePhotos(date, await Promise.all(files.map(createLifeMediaUploadInput)), caption.trim() || undefined, linkedTarget);
       onMessage(initialPhoto ? "사진을 수정했어요." : "사진을 추가했어요.");
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }
@@ -588,12 +619,13 @@ function LogCreateForm({
 
   const save = async () => {
     if (!content.trim()) return;
-    if (!confirmAction(initialLog ? "기록 수정을 저장할까요?" : "기록을 추가할까요?")) return;
     setIsSaving(true);
     try {
       await onSave(date, content.trim(), linkedTarget);
       onMessage(initialLog ? "기록을 수정했어요." : "기록을 추가했어요.");
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }
@@ -649,7 +681,6 @@ function HealthCreateForm({
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async () => {
-    if (!confirmAction(initialWorkout ? "운동 수정을 저장할까요?" : mode === "weight" ? "체중을 추가할까요?" : "러닝을 추가할까요?")) return;
     setIsSaving(true);
     try {
       if (mode === "weight") {
@@ -679,6 +710,8 @@ function HealthCreateForm({
       }
       onMessage(initialWorkout ? "운동을 수정했어요." : mode === "weight" ? "체중을 추가했어요." : "러닝을 추가했어요.");
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }
@@ -800,11 +833,30 @@ function toActivityPlace(activity: LifeActivityRecord | undefined, prefix: "plac
   };
 }
 
+function quickDraftToActivity(draft: QuickCaptureDraft): Partial<LifeActivityRecord> {
+  return {
+    date: draft.date,
+    title: draft.title,
+    category: draft.category,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+    isAllDay: !draft.startTime,
+    companions: draft.companions.join(", ") || undefined,
+    expenseAmount: draft.amount,
+    food: draft.food,
+    mood: draft.mood,
+    memo: draft.placeName ? `장소: ${draft.placeName}` : undefined,
+  };
+}
 
+/** 시간대에 맞는 기록을 앞으로: 아침엔 기상, 밤엔 취침·하루기록. */
+function orderChoicesByTime<T extends { key: CreateType }>(choices: T[], hour: number | null) {
+  if (hour === null) return choices;
+  const priority: CreateType[] = hour >= 5 && hour < 10 ? ["wake", "activity", "task"] : hour >= 21 || hour < 4 ? ["bedtime", "log", "activity"] : ["activity", "task", "photo"];
+  return [...choices].sort((a, b) => rank(priority, a.key) - rank(priority, b.key));
+}
 
-
-
-
-
-
-
+function rank(priority: CreateType[], key: CreateType) {
+  const index = priority.indexOf(key);
+  return index === -1 ? priority.length : index;
+}

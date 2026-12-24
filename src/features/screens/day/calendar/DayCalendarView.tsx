@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { MobileCalendarFrame } from "@/features/screens/day/calendar/components/MobileCalendarFrame";
 import { MonthCalendar } from "@/features/screens/day/calendar/components/MonthCalendar";
 import { LifeCalendarDayPanel as DayCalendarPanel } from "@/features/screens/day/DayCalendarPanel";
@@ -27,6 +28,8 @@ type CalendarViewProps = {
   initialFocusId?: string;
   tasks?: TaskItem[];
   dayActions?: DayItemActions;
+  /** 선택한 날짜 위에 붙는 빠른 입력·체크인 영역 */
+  renderDayTop?: (date: string) => ReactNode;
 };
 
 export function DayCalendarView(props: CalendarViewProps) {
@@ -41,6 +44,7 @@ function CalendarViewContent({
   initialFocusId,
   tasks: controlledTasks,
   dayActions,
+  renderDayTop,
 }: CalendarViewProps) {
   const categories = useMemo(() => getCategories(allowedTypes), [allowedTypes]);
   const { events: loadedEvents, isLoading, setTasks, tasks: loadedTasks } = useCalendarResources();
@@ -128,6 +132,7 @@ function CalendarViewContent({
           onToggleCalendar={toggleMobileCalendar}
         >
           <div className="record-plans-mobile__detail">
+            {renderDayTop?.(activeDate)}
             <DayCalendarPanel
               actions={dayActions ? {
                 ...dayActions,
