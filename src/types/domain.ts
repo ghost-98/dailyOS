@@ -34,6 +34,113 @@ export type TaskItem = {
   expenseAmount?: number;
   companions?: string;
   place?: PlanPlace;
+  projectId?: string;
+  parentTaskId?: string;
+  recurrence?: TaskRecurrence;
+  recurrenceDays?: number[];
+  recurrenceUntil?: string;
+  estimateMinutes?: number;
+  tags?: string[];
+};
+
+export type TaskRecurrence = "daily" | "weekdays" | "weekly" | "monthly";
+
+export type ProjectStatus = "active" | "paused" | "done" | "archived";
+
+export type ProjectRecord = {
+  id: string;
+  name: string;
+  area?: string;
+  color?: string;
+  status: ProjectStatus;
+  memo?: string;
+  targetDate?: string;
+  sortOrder: number;
+};
+
+export type HabitRecord = {
+  id: string;
+  name: string;
+  icon?: string;
+  color?: string;
+  scheduleDays?: number[];
+  targetPerWeek: number;
+  isArchived: boolean;
+  sortOrder: number;
+};
+
+export type HabitLogRecord = {
+  id: string;
+  habitId: string;
+  date: string;
+  value: number;
+  memo?: string;
+};
+
+export type DailyCheckinRecord = {
+  id: string;
+  date: string;
+  mood?: number;
+  energy?: number;
+  stress?: number;
+  focus?: number;
+  sleepQuality?: number;
+  highlight?: string;
+  note?: string;
+  tags: string[];
+};
+
+export type ReviewKind = "week" | "month" | "year" | "custom";
+
+export type ReviewRecord = {
+  id: string;
+  kind: ReviewKind;
+  periodStart: string;
+  periodEnd: string;
+  title: string;
+  content: string;
+  aiDraft?: string;
+  metrics: Record<string, unknown>;
+  updatedAt?: string;
+};
+
+export type ExerciseMeasure = "weight_reps" | "reps" | "time" | "distance";
+
+export type ExerciseRecord = {
+  id: string;
+  name: string;
+  muscleGroup?: string;
+  measure: ExerciseMeasure;
+  memo?: string;
+};
+
+export type WorkoutSetRecord = {
+  id: string;
+  sessionId: string;
+  exerciseName: string;
+  setOrder: number;
+  weightKg?: number;
+  reps?: number;
+  durationSeconds?: number;
+  distanceKm?: number;
+  rpe?: number;
+  isWarmup: boolean;
+  createdAt?: string;
+};
+
+export type WorkoutTemplateItem = {
+  exerciseName: string;
+  sets: number;
+  reps?: number;
+  weightKg?: number;
+};
+
+export type WorkoutTemplateRecord = {
+  id: string;
+  name: string;
+  workoutType: WorkoutType;
+  items: WorkoutTemplateItem[];
+  memo?: string;
 };
 
 export type WeightRecord = {
@@ -49,7 +156,7 @@ export type WeightRecord = {
 
 export type WorkoutCondition = "good" | "normal" | "low";
 
-export type WorkoutType = "running" | "stretching" | "bodyweight" | "weight" | "etc";
+export type WorkoutType = "running" | "stretching" | "bodyweight" | "weight" | "cycling" | "swimming" | "hiking" | "sports" | "etc";
 
 export type WorkoutSession = {
   id: string;
@@ -62,6 +169,12 @@ export type WorkoutSession = {
   durationSeconds?: number;
   distanceKm?: number;
   memo?: string;
+  title?: string;
+  endTime?: string;
+  rpe?: number;
+  calories?: number;
+  avgHeartRate?: number;
+  templateId?: string;
 };
 
 export type ExpenseCategory = "food" | "transport" | "shopping" | "housing" | "health" | "culture" | "education" | "etc";
@@ -122,6 +235,7 @@ export type LifeActivityRecord = {
   sourceId?: string;
   sourceTitle?: string;
   sourceType?: "todo" | "event";
+  mood?: number;
   createdAt?: string;
 };
 

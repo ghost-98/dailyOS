@@ -269,7 +269,7 @@ function ActivityCreateForm({
   onCreatePerson: (name: string) => Promise<PersonRecord | null>;
   onDone: () => void;
   onMessage: (value: string) => void;
-  onSave: (activity: LifeActivityRecord) => Promise<void> | void;
+  onSave: (activity: LifeActivityRecord) => Promise<unknown> | void;
   people: PersonRecord[];
 }) {
   const [date, setDate] = useState(initialActivity?.date ?? defaultDate);
@@ -634,7 +634,7 @@ function HealthCreateForm({
   onDone: () => void;
   onMessage: (value: string) => void;
   onSaveWeight: (record: WeightRecord) => Promise<void> | void;
-  onSaveWorkout: (session: WorkoutSession) => Promise<void> | void;
+  onSaveWorkout: (session: WorkoutSession) => Promise<unknown> | void;
 }) {
   const [mode, setMode] = useState<HealthMode>(initialWorkout ? "running" : "weight");
   const [date, setDate] = useState(initialWorkout?.date ?? defaultDate);
@@ -777,7 +777,7 @@ function EventTaskCreateFlow({
   onCreatePerson: (name: string) => Promise<PersonRecord | null>;
   onDone: () => void;
   onSaveEvent: (event: CalendarEvent) => Promise<void> | void;
-  onSaveTask: (task: TaskItem) => Promise<void> | void;
+  onSaveTask: (task: TaskItem) => Promise<unknown> | void;
   people: PersonRecord[];
 }) {
   return <PlanCreateForm defaultDate={defaultDate} initialEvent={initialEvent} initialTask={initialTask} kind={kind} onClose={onBack} onCreatePerson={onCreatePerson} onDone={onDone} onSaveEvent={onSaveEvent} onSaveTask={onSaveTask} people={people} />;

@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "@/features/calendar/data";
+import { WORKOUT_TYPE_LABELS } from "@/features/workout/workoutLabels";
 import { formatActivityTime, formatRunDuration, formatWeightMeasurementMeta, formatWon, getLinkedTargetTypeLabel, formatRecordContextMeta } from "@/features/records/format/recordFormatters";
 import type { DailyLogRecord, ExpenseRecord, IncomeRecord, LifeActivityRecord, LifePhotoRecord, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
 export type RecordSearchItem = {
@@ -195,13 +196,6 @@ const INCOME_CATEGORY_LABELS: Record<IncomeRecord["category"], string> = {
   side: "부수입",
 };
 
-const WORKOUT_TYPE_LABELS: Record<WorkoutSession["type"], string> = {
-  bodyweight: "맨몸운동",
-  etc: "운동",
-  running: "러닝",
-  stretching: "스트레칭",
-  weight: "웨이트",
-};
 
 const WORKOUT_CONDITION_LABELS: Record<WorkoutSession["condition"], string> = {
   good: "컨디션 좋음",

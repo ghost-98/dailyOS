@@ -88,6 +88,7 @@ export function useRecordsDataState() {
     }
     if (!savedWorkout) return;
     setLifeData((current) => ({ ...current, workouts: [savedWorkout, ...current.workouts] }));
+    return savedWorkout;
   };
 
   const createWeight = async (record: WeightRecord) => {
@@ -127,6 +128,7 @@ export function useRecordsDataState() {
     }
     if (!savedTask) return;
     setLifeData((current) => ({ ...current, tasks: [savedTask, ...current.tasks] }));
+    return savedTask;
   };
 
   const updateTask = async (task: TaskItem) => {
@@ -195,6 +197,7 @@ export function useRecordsDataState() {
       ...current,
       workouts: current.workouts.map((item) => (item.id === savedWorkout.id ? savedWorkout : item)),
     }));
+  return savedWorkout;
   };
 
   const deleteWorkout = async (id: string) => {
@@ -326,6 +329,7 @@ export function useRecordsDataState() {
       activities: exists ? current.activities.map((item) => (item.id === nextActivity.id ? nextActivity : item)) : [nextActivity, ...current.activities],
     }));
     await refreshExpenses();
+  return nextActivity;
   };
 
   const deleteActivity = async (id: string) => {

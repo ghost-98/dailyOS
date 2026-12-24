@@ -14,7 +14,7 @@ type SleepWakeCreateFormProps = {
   mode: "bedtime" | "wake";
   onBack: () => void;
   onDone: () => void;
-  onSave: (record: LifeActivityRecord) => Promise<void> | void;
+  onSave: (record: LifeActivityRecord) => Promise<unknown> | void;
 };
 
 export function SleepWakeCreateForm({ defaultDate, mode, onBack, onDone, onSave }: SleepWakeCreateFormProps) {

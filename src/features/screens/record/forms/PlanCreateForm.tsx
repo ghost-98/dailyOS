@@ -19,7 +19,7 @@ type PlanCreateFormProps = {
   onCreatePerson: (name: string) => Promise<PersonRecord | null>;
   onDone: () => void;
   onSaveEvent: (event: CalendarEvent) => Promise<void> | void;
-  onSaveTask: (task: TaskItem) => Promise<void> | void;
+  onSaveTask: (task: TaskItem) => Promise<unknown> | void;
   people: PersonRecord[];
 };
 
