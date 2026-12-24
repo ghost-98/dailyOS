@@ -15,14 +15,15 @@ export function DayPlanDetail({ actions, items }: DayPlanDetailProps) {
       <PlanSection count={tasks.length} icon={ListChecks} title="할 일">
         {tasks.map((item) => {
           const isDone = item.task.status === "done";
+          const isSkipped = item.task.status === "skipped";
           return (
-            <article className={`life-day-plan-card ${isDone ? "life-day-plan-card--done" : ""}`} key={item.id}>
+            <article className={`life-day-plan-card ${isDone || isSkipped ? "life-day-plan-card--done" : ""}`} key={item.id}>
               <button aria-label={`${item.task.title} ${isDone ? "완료 취소" : "완료"}`} aria-pressed={isDone} className="life-day-plan-card__check" disabled={!actions} onClick={() => void actions?.toggleTask(item.task)} type="button">
                 {isDone ? <Check aria-hidden size={14} /> : null}
               </button>
               <div className="life-day-plan-card__content">
                 <span>{item.timeLabel}</span>
-                <strong>{item.task.title}</strong>
+                <strong>{item.task.title}{isSkipped ? <small className="os-muted"> · 안 함</small> : null}</strong>
                 {item.task.place?.name ? <small><MapPin aria-hidden size={12} /> {item.task.place.name}</small> : null}
               </div>
               {actions ? <PlanActions onDelete={() => actions.deleteTask(item.task.id)} onEdit={() => actions.editTask(item.task)} type="할 일" /> : null}

@@ -1,9 +1,11 @@
 import { requireCurrentUser } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
-import { isMissingPlaceVerificationTable } from "@/features/data/places/verificationApi";
+import { isMissingTableError } from "@/lib/schemaStatus";
 
+// 가져오기 순서 = 외래 키 의존 순서(부모 → 자식). 삭제는 역순.
 const exportTables = [
   { name: "profiles", conflict: "user_id" },
+  { name: "projects", conflict: "id" },
   { name: "tasks", conflict: "id" },
   { name: "calendar_events", conflict: "id" },
   { name: "life_activities", conflict: "id" },
@@ -17,6 +19,13 @@ const exportTables = [
   { name: "saved_places", conflict: "id" },
   { name: "place_verifications", conflict: "id" },
   { name: "activity_categories", conflict: "id" },
+  { name: "exercises", conflict: "id" },
+  { name: "workout_templates", conflict: "id" },
+  { name: "workout_sets", conflict: "id" },
+  { name: "habits", conflict: "id" },
+  { name: "habit_logs", conflict: "id" },
+  { name: "daily_checkins", conflict: "id" },
+  { name: "reviews", conflict: "id" },
 ] as const;
 
 const deleteTables = [...exportTables].reverse();
@@ -38,7 +47,7 @@ export async function exportDailyOSData() {
 
   for (const table of exportTables) {
     const { data, error } = await supabase.from(table.name).select("*").eq("user_id", user.id);
-    if (error && table.name === "place_verifications" && isMissingPlaceVerificationTable(error.code)) continue;
+    if (isMissingTableError(error)) continue;
     if (error) throw error;
     tables[table.name] = (data ?? []) as ExportRow[];
   }
@@ -78,7 +87,7 @@ export async function importDailyOSData(file: File) {
       user_id: user.id,
     }));
     const { error } = await supabase.from(table.name).upsert(scopedRows, { onConflict: table.conflict });
-    if (error && table.name === "place_verifications" && isMissingPlaceVerificationTable(error.code)) continue;
+    if (isMissingTableError(error)) continue;
     if (error) throw error;
   }
 }
@@ -97,7 +106,7 @@ export async function deleteDailyOSData() {
 
   for (const table of deleteTables) {
     const { error } = await supabase.from(table.name).delete().eq("user_id", user.id);
-    if (error && table.name === "place_verifications" && isMissingPlaceVerificationTable(error.code)) continue;
+    if (isMissingTableError(error)) continue;
     if (error) throw error;
   }
 }

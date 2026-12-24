@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "@/features/calendar/data";
+import { WORKOUT_TYPE_LABELS } from "@/features/workout/workoutLabels";
 import { formatActivityTime, formatRunDuration, formatWeightMeasurementMeta, formatWon, getLinkedTargetTypeLabel, formatRecordContextMeta } from "@/features/records/format/recordFormatters";
 import type { DailyLogRecord, ExpenseRecord, IncomeRecord, LifeActivityRecord, LifePhotoRecord, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
 export type RecordSearchItem = {
@@ -195,13 +196,6 @@ const INCOME_CATEGORY_LABELS: Record<IncomeRecord["category"], string> = {
   side: "부수입",
 };
 
-const WORKOUT_TYPE_LABELS: Record<WorkoutSession["type"], string> = {
-  bodyweight: "맨몸운동",
-  etc: "운동",
-  running: "러닝",
-  stretching: "스트레칭",
-  weight: "웨이트",
-};
 
 const WORKOUT_CONDITION_LABELS: Record<WorkoutSession["condition"], string> = {
   good: "컨디션 좋음",
@@ -234,7 +228,7 @@ function formatCompanionsText(companions?: string) {
 }
 
 function formatTaskStatus(status: TaskItem["status"], priority: TaskItem["priority"]) {
-  const statusLabel = status === "done" ? "완료" : status === "inProgress" ? "진행 중" : "할 일";
+  const statusLabel = status === "done" ? "완료" : status === "skipped" ? "안 함" : status === "inProgress" ? "진행 중" : "할 일";
   const priorityLabel = priority === "high" ? "높은 우선순위" : priority === "low" ? "낮은 우선순위" : undefined;
   return [statusLabel, priorityLabel].filter(Boolean).join(" · ");
 }

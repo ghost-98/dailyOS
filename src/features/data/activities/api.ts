@@ -1,5 +1,6 @@
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
+import { hasLifeOsSchema } from "@/lib/schemaStatus";
 import { deleteLinkedExpenseRecordInDb, syncLinkedExpenseRecordInDb } from "@/features/data/ledger/api";
 import type { LifeActivityRecord } from "@/types/domain";
 
@@ -37,10 +38,20 @@ type LifeActivityRow = {
   source_id: string | null;
   source_title: string | null;
   source_type: "schedule" | "todo" | "event" | null;
+  mood?: number | null;
   created_at: string;
 };
 
 const lifeActivityColumns = "id,activity_date,start_time,end_time,is_all_day,title,memo,category,food,expense_amount,companions,place_name,place_address,place_latitude,place_longitude,place_provider_name,place_provider_id,start_place_name,start_place_address,start_place_latitude,start_place_longitude,start_place_provider_name,start_place_provider_id,end_place_name,end_place_address,end_place_latitude,end_place_longitude,end_place_provider_name,end_place_provider_id,transport_mode,source_type,source_id,source_title,created_at";
+
+async function getActivityColumns() {
+  return (await hasLifeOsSchema()) ? `${lifeActivityColumns},mood` : lifeActivityColumns;
+}
+
+async function toActivityPayload(activity: LifeActivityRecord) {
+  const payload = mapLifeActivityToPayload(activity);
+  return (await hasLifeOsSchema()) ? { ...payload, mood: activity.mood ?? null } : payload;
+}
 
 function mapLifeActivityRow(row: LifeActivityRow): LifeActivityRecord {
   return {
@@ -77,6 +88,7 @@ function mapLifeActivityRow(row: LifeActivityRow): LifeActivityRecord {
     sourceId: row.source_id ?? undefined,
     sourceTitle: row.source_title ?? undefined,
     sourceType: row.source_type === "schedule" ? "event" : row.source_type ?? undefined,
+    mood: row.mood ?? undefined,
     createdAt: row.created_at,
   };
 }
@@ -131,14 +143,14 @@ export async function fetchLifeActivitiesFromDb() {
 
   const { data, error } = await supabase
     .from("life_activities")
-    .select(lifeActivityColumns)
+    .select(await getActivityColumns())
     .eq("user_id", userId)
     .order("activity_date", { ascending: true })
     .order("start_time", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data as LifeActivityRow[]).map(mapLifeActivityRow);
+  return (data as unknown as LifeActivityRow[]).map(mapLifeActivityRow);
 }
 
 export async function createLifeActivityInDb(activity: LifeActivityRecord) {
@@ -148,12 +160,12 @@ export async function createLifeActivityInDb(activity: LifeActivityRecord) {
 
   const { data, error } = await supabase
     .from("life_activities")
-    .insert({ ...mapLifeActivityToPayload(activity), user_id: userId })
-    .select(lifeActivityColumns)
+    .insert({ ...(await toActivityPayload(activity)), user_id: userId })
+    .select(await getActivityColumns())
     .single();
 
   if (error) throw error;
-  const savedActivity = mapLifeActivityRow(data as LifeActivityRow);
+  const savedActivity = mapLifeActivityRow(data as unknown as LifeActivityRow);
   await syncLinkedExpenseRecordInDb({
     amount: savedActivity.expenseAmount,
     date: savedActivity.date,
@@ -172,13 +184,13 @@ export async function updateLifeActivityInDb(activity: LifeActivityRecord) {
 
   const { data, error } = await supabase
     .from("life_activities")
-    .update(mapLifeActivityToPayload(activity))
+    .update(await toActivityPayload(activity))
     .eq("id", activity.id)
     .eq("user_id", userId)
-    .select(lifeActivityColumns)
+    .select(await getActivityColumns())
     .single();
   if (error) throw error;
-  const savedActivity = mapLifeActivityRow(data as LifeActivityRow);
+  const savedActivity = mapLifeActivityRow(data as unknown as LifeActivityRow);
   await syncLinkedExpenseRecordInDb({
     amount: savedActivity.expenseAmount,
     date: savedActivity.date,
@@ -238,10 +250,10 @@ export async function updateLifeActivitiesBySourceInDb(source: {
     .eq("source_id", source.sourceId)
     .eq("source_type", source.previousSourceType ?? source.sourceType)
     .eq("user_id", userId)
-    .select(lifeActivityColumns);
+    .select(await getActivityColumns());
 
   if (error) throw error;
-  const savedActivities = (data as LifeActivityRow[]).map(mapLifeActivityRow);
+  const savedActivities = (data as unknown as LifeActivityRow[]).map(mapLifeActivityRow);
   await Promise.all(
     savedActivities.map((activity) =>
       syncLinkedExpenseRecordInDb({

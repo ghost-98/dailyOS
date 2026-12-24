@@ -1,19 +1,23 @@
 # dailyOS Architecture
 
-이 문서는 2026-10-09 기준 dailyOS의 현재 구조와 변경 기준을 정리한다.
+이 문서는 2026-12-24 기준 dailyOS의 현재 구조와 변경 기준을 정리한다.
 
 ## 제품 구조
 
 dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다음 흐름으로 읽는 것이 가장 정확하다.
 
 1. **입력 계층**
-   - 활동, 할 일, 이벤트, 기록, 건강, 사진, 수입 입력
-   - 모바일 경로: `/m/record`
-2. **조회·복원 계층**
-   - 하루 타임라인과 상세 패널
-   - 키워드 검색과 비활성 기록 대화 UI
-   - 모바일 경로: `/m/day`, `/m/search`
-3. **보조 관리 계층**
+   - 하루 화면의 한 줄 입력(`features/capture`)과 하루 체크인(`features/checkin`)
+   - 활동, 할 일, 이벤트, 기록, 건강, 사진, 수입 상세 입력
+   - 모바일 경로: `/m/day`, `/m/record`
+2. **시스템 계층**
+   - 계획: 할 일·프로젝트·반복·하위 할 일·습관 (`features/plan`, `/m/plan`)
+   - 운동: 세션·세트·루틴·운동 종목·PR·추이 (`features/workout`, `/m/workout`)
+3. **조회·해석 계층**
+   - 하루 타임라인과 상세 패널, 키워드 검색
+   - 인사이트: 통계 계층 → 패턴 → 회고 → 기록 비서 (`features/insights`, `/m/insights`)
+   - 모바일 경로: `/m/day`, `/m/insights`, `/m/search`
+4. **보조 관리 계층**
    - 사람, 가계부, 지도, 사진 묶음 조회
    - 설정, 백업, 데이터 삭제
    - 모바일 경로: `/m/other`, `/m/settings`
@@ -35,7 +39,9 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 
 - 하루: 날짜 기준 통합 복원
 - 검색: 전체 기록의 키워드 검색
-- 기록 대화: 비활성 UI만 유지하며 서버 연결 없음
+- 인사이트: 날짜별 지표(`dailyMetrics.ts`)로 기간 요약, 이전 기간 비교, 요인-상태 경향을 계산
+- 회고: 주간·월간·기간 회고를 `reviews`에 저장. AI 초안(`ai_draft`)과 사용자가 다듬은 본문(`content`)을 분리
+- 기록 비서: 도구 호출로 기록을 직접 조회해 근거와 함께 답하는 대화
 - 사람: 함께한 사람을 축으로 한 조회
 - 장소: 방문 장소와 저장 장소를 분리해 관리
 - 가계부: 일정·활동·이벤트에서 파생된 수입/지출 흐름
@@ -67,7 +73,8 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 - `src/features/screens`: 화면 단위 조합과 세부 패널
 - `src/lib`: Supabase 클라이언트와 인증 헬퍼
 - `src/types/domain.ts`: 공유 도메인 타입
-- `supabase/schema.sql`: DB 스키마, RLS, Storage 정책의 기준
+- `supabase/schema.sql`: DB 스키마, RLS, Storage 정책의 기준(최종 모습)
+- `supabase/patch.sql`: 운영 DB에 변경분만 반영하는 임시 수정 SQL
 
 ## 현재 화면 조합 방식
 
@@ -85,10 +92,16 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 1. **키워드 검색**
    - `records/search/recordSearchItems.ts`의 `buildRecordSearchItems`로 기록을 검색 가능한 아이템 목록으로 만든다.
    - 화면 단에서는 문자열 매칭과 날짜 필터만 사용한다.
-2. **기록 대화 UI**
-   - `RecordConversationPlaceholder`는 빈 대화 영역과 비활성 입력 UI만 렌더링한다.
-   - 질문 처리, 대화 상태, 모델 호출, 임베딩, 동기화 API는 제거했다.
-   - 사용자 기록은 기존 CRUD 계층에서만 관리하며 별도 메모리 문서로 복제하지 않는다.
+2. **기록 비서** (`features/insights/AssistantChat.tsx`, 검색 탭과 인사이트 화면에 공통)
+   - `/api/ai/chat`은 Supabase 액세스 토큰을 검증한 뒤 Claude API를 호출하는 얇은 프록시다. 사용자 데이터를 저장하지 않는다.
+   - 도구(`aiTools.ts`)는 기간 요약, 날짜별 지표, 패턴, 키워드 검색, 유형별 원문 목록이다. 도구는 브라우저에서 이미 불러온 기록으로 실행되므로(`aiClient.ts`의 `runTool`) RLS 밖의 데이터에 접근할 수 없다.
+   - 대화 기록은 받은 응답을 수정 없이 덧붙이기만 한다(append-only). 별도 메모리 문서나 임베딩은 만들지 않는다.
+
+## AI 원칙
+
+- 숫자는 코드(통계 계층)가 계산하고, 모델은 해석과 문장만 맡는다.
+- 경향은 인과가 아니라 상관이며 표본 수를 함께 보여 준다.
+- 모델 호출은 사용자가 버튼이나 질문으로 직접 시작할 때만 일어난다.
 
 ## 현재 리팩터링 기준
 
@@ -110,9 +123,9 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 ## 실서비스 전 체크리스트
 
 - `npm run typecheck`, `npm run lint`, `npm run build` 통과
-- Supabase SQL 최신본 적용
+- 운영 DB에 `supabase/patch.sql` 적용 후 비우기
 - `life-media` 스토리지 버킷과 RLS 정책 확인
-- `.env.local`에 Supabase, Naver 키 설정
+- `.env.local`에 Supabase, Naver 키 설정 (AI를 쓰면 `ANTHROPIC_API_KEY`)
 - Settings에서 백업 내보내기/가져오기 동작 확인
 - 검색 결과의 하루 상세 링크와 기간 필터 확인
 

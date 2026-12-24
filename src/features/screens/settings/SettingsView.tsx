@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { AlertTriangle, Bell, CheckCircle2, Database, Download, ExternalLink, LogOut, Mail, Save, ScanSearch, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, Download, ExternalLink, LogOut, Mail, Save, ScanSearch, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOutDailyOS, useDailyOSUser } from "@/components/auth/AuthGate";
@@ -25,8 +25,6 @@ export function SettingsView() {
   const [saveMessage, setSaveMessage] = useState("");
   const [dataMessage, setDataMessage] = useState("");
   const [isManagingData, setIsManagingData] = useState(false);
-  const [eventAlarm, setEventAlarm] = useState(true);
-  const [taskAlarm, setTaskAlarm] = useState(true);
   const [integrityMessage, setIntegrityMessage] = useState("");
   const [isRepairingIntegrity, setIsRepairingIntegrity] = useState(false);
   const integrityIssues = useMemo(() => inspectDataIntegrity(data), [data]);
@@ -49,7 +47,6 @@ export function SettingsView() {
       setSaveMessage("이름을 입력해 주세요.");
       return;
     }
-    if (!confirmAction("계정 정보를 저장할까요?")) return;
 
     const { error: profileError } = await supabase.from("profiles").upsert({
       birth_date: profile?.birthDate ?? null,
@@ -141,14 +138,6 @@ export function SettingsView() {
 
   return (
     <div className="settings-page">
-      <header className="page-header">
-        <h1>설정</h1>
-        <ActionButton className="header-action" onClick={() => void saveAccount()}>
-          <Save aria-hidden size={18} />
-          저장
-        </ActionButton>
-      </header>
-
       <div className="settings-grid">
         <SectionCard className="settings-card">
           <div className="card-title">
@@ -156,7 +145,13 @@ export function SettingsView() {
             <span>로그인 계정</span>
           </div>
           <FormField label="이름">
-            <input placeholder="표시 이름" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+            <div className="settings-name-row">
+              <input placeholder="표시 이름" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+              {/* 이름을 바꿨을 때만 저장 버튼이 나타난다. */}
+              {displayName.trim() !== (profile?.fullName ?? authDisplayName) ? (
+                <ActionButton onClick={() => void saveAccount()}><Save aria-hidden size={16} />저장</ActionButton>
+              ) : null}
+            </div>
           </FormField>
           {saveMessage ? <p className="settings-message">{saveMessage}</p> : null}
           <div className="settings-account-row">
@@ -177,6 +172,28 @@ export function SettingsView() {
             <LogOut aria-hidden size={16} />
             로그아웃
           </ActionButton>
+        </SectionCard>
+
+        <SectionCard className="settings-card">
+          <div className="card-title">
+            <Database aria-hidden size={20} />
+            <span>데이터 관리</span>
+          </div>
+          <ActionButton disabled={isManagingData} onClick={() => void exportData()} variant="secondary">
+            <Download aria-hidden size={16} />
+            데이터 내보내기
+          </ActionButton>
+          <ActionButton disabled={isManagingData} onClick={() => importInputRef.current?.click()} variant="secondary">
+            <Upload aria-hidden size={16} />
+            백업 파일 가져오기
+          </ActionButton>
+          <input ref={importInputRef} accept="application/json" hidden type="file" onChange={(event) => void importData(event.target.files?.[0])} />
+          <ActionButton disabled={isManagingData} onClick={() => void deleteData()} variant="danger">
+            <Trash2 aria-hidden size={16} />
+            계정 데이터 삭제
+          </ActionButton>
+          {dataMessage ? <p className="settings-message">{dataMessage}</p> : null}
+          <p className="settings-hint">사진 원본은 백업에 포함되지 않습니다.</p>
         </SectionCard>
 
         <SectionCard className="settings-card settings-integrity-card">
@@ -203,57 +220,7 @@ export function SettingsView() {
           {repairableIssueCount > 0 ? <ActionButton disabled={isRepairingIntegrity} onClick={() => void repairIntegrity()} variant="secondary">연결 오류 {repairableIssueCount}개 정리</ActionButton> : null}
           {integrityMessage ? <p className="settings-message">{integrityMessage}</p> : null}
         </SectionCard>
-
-        <SectionCard className="settings-card">
-          <div className="card-title">
-            <Bell aria-hidden size={20} />
-            <span>알림</span>
-          </div>
-          <SettingToggle checked={eventAlarm} label="이벤트 알림" onChange={setEventAlarm} />
-          <SettingToggle checked={taskAlarm} label="할 일 마감 알림" onChange={setTaskAlarm} />
-          <p className="settings-hint">푸시 알림 미연결</p>
-        </SectionCard>
-
-        <SectionCard className="settings-card">
-          <div className="card-title">
-            <Database aria-hidden size={20} />
-            <span>데이터 관리</span>
-          </div>
-          <ActionButton disabled={isManagingData} onClick={() => void exportData()} variant="secondary">
-            <Download aria-hidden size={16} />
-            데이터 내보내기
-          </ActionButton>
-          <ActionButton disabled={isManagingData} onClick={() => importInputRef.current?.click()} variant="secondary">
-            <Upload aria-hidden size={16} />
-            백업 파일 가져오기
-          </ActionButton>
-          <input ref={importInputRef} accept="application/json" hidden type="file" onChange={(event) => void importData(event.target.files?.[0])} />
-          <ActionButton disabled={isManagingData} onClick={() => void deleteData()} variant="danger">
-            <Trash2 aria-hidden size={16} />
-            계정 데이터 삭제
-          </ActionButton>
-          {dataMessage ? <p className="settings-message">{dataMessage}</p> : null}
-          <p className="settings-hint">사진 원본은 백업에 포함되지 않습니다.</p>
-        </SectionCard>
       </div>
     </div>
   );
 }
-
-function SettingToggle({ checked, label, onChange }: { checked: boolean; label: string; onChange: (value: boolean) => void }) {
-  return (
-    <div className="settings-toggle">
-      <span>{label}</span>
-      <label className="ios-switch">
-        <input checked={checked} type="checkbox" onChange={(event) => onChange(event.target.checked)} />
-        <span />
-      </label>
-    </div>
-  );
-}
-
-
-
-
-
-

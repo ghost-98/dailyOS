@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { createCalendarEventInDb, deleteCalendarEventFromDb, updateCalendarEventInDb } from "@/features/data/calendar/api";
 import type { CalendarEvent } from "@/features/calendar/data";
@@ -9,7 +9,7 @@ import { createWeightRecordInDb, createWorkoutSessionInDb, deleteWorkoutSessionF
 import { createDailyLogInDb, deleteDailyLogFromDb, updateDailyLogInDb } from "@/features/data/logs/api";
 import { createLifeActivityInDb, deleteLifeActivitiesBySourceFromDb, deleteLifeActivityFromDb, updateLifeActivitiesBySourceInDb, updateLifeActivityInDb } from "@/features/data/activities/api";
 import { deleteLifePhotoFromDb, updateLifePhotoDetailsInDb, uploadLifePhotosToDb } from "@/features/data/photos/api";
-import { clearRecordDataSnapshotCache, emptyRecordDataSnapshot, loadRecordDataSnapshot, setRecordDataSnapshotCache } from "@/features/records/state/recordsDataLoader";
+import { clearRecordDataSnapshotCache, emptyRecordDataSnapshot, getFreshRecordDataSnapshot, loadRecordDataSnapshot, setRecordDataSnapshotCache } from "@/features/records/state/recordsDataLoader";
 import { buildRecordExternalItems } from "@/features/records/state/recordsExternalItems";
 import type { RecordLinkedTarget } from "@/features/records/targets/linkedTarget";
 import { createTaskInDb, deleteTaskFromDb, updateTaskInDb } from "@/features/data/tasks/api";
@@ -17,9 +17,11 @@ import type { DailyLogRecord, IncomeRecord, LifeActivityRecord, LifeMediaUploadI
 import { enqueueOfflineRecord, isOfflineError, OFFLINE_QUEUE_SYNCED_EVENT, type OfflineRecordOperation } from "@/features/records/offline/offlineRecordQueue";
 
 export function useRecordsDataState() {
+  const [cachedSnapshot] = useState(getFreshRecordDataSnapshot);
   const { data, isLoading, reload, setData } = useAsyncData({
     deps: [],
-    initialData: emptyRecordDataSnapshot,
+    initialData: cachedSnapshot ?? emptyRecordDataSnapshot,
+    initialDataIsFresh: Boolean(cachedSnapshot),
     load: loadRecordDataSnapshot,
     onError: (error) => console.error("Failed to load life data from Supabase", error),
   });
@@ -88,6 +90,7 @@ export function useRecordsDataState() {
     }
     if (!savedWorkout) return;
     setLifeData((current) => ({ ...current, workouts: [savedWorkout, ...current.workouts] }));
+    return savedWorkout;
   };
 
   const createWeight = async (record: WeightRecord) => {
@@ -127,6 +130,7 @@ export function useRecordsDataState() {
     }
     if (!savedTask) return;
     setLifeData((current) => ({ ...current, tasks: [savedTask, ...current.tasks] }));
+    return savedTask;
   };
 
   const updateTask = async (task: TaskItem) => {
@@ -195,6 +199,7 @@ export function useRecordsDataState() {
       ...current,
       workouts: current.workouts.map((item) => (item.id === savedWorkout.id ? savedWorkout : item)),
     }));
+  return savedWorkout;
   };
 
   const deleteWorkout = async (id: string) => {
@@ -326,6 +331,7 @@ export function useRecordsDataState() {
       activities: exists ? current.activities.map((item) => (item.id === nextActivity.id ? nextActivity : item)) : [nextActivity, ...current.activities],
     }));
     await refreshExpenses();
+  return nextActivity;
   };
 
   const deleteActivity = async (id: string) => {

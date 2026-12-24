@@ -89,10 +89,7 @@ NAVER 지역 검색의 `roadAddress`가 `1층`처럼 위치를 특정할 수 없
 
 ## 6. 기존 데이터와 마이그레이션
 
-적용 순서:
-
-1. `supabase/migrations/20260924_add_place_verifications.sql`
-2. `supabase/migrations/20260924_refine_place_identity.sql`
+`supabase/schema.sql`에 포함되어 있다. 운영 DB에는 이미 적용되어 있다.
 
 새 컬럼은 nullable이므로 기존 기록을 훼손하지 않는다. 과거 기록에 NAVER 식별자나 좌표가 없으면 주소와 이름으로 보수적으로 확인한다. 정보가 부족한 기록을 억지로 새 NAVER 장소에 연결하지 않는다.
 

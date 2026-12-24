@@ -6,6 +6,7 @@ import { fetchDailyLogsFromDb } from "@/features/data/logs/api";
 import { fetchLifeActivitiesFromDb } from "@/features/data/activities/api";
 import { fetchLifePhotosFromDb } from "@/features/data/photos/api";
 import { fetchTasksFromDb } from "@/features/data/tasks/api";
+import { clearUserTableCaches } from "@/features/data/shared/userTable";
 import type { DailyLogRecord, ExpenseRecord, IncomeRecord, LifeActivityRecord, LifePhotoRecord, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
 
 export type RecordDataSnapshot = {
@@ -73,6 +74,11 @@ export async function loadRecordDataSnapshot(): Promise<RecordDataSnapshot> {
   return cachedRecordDataSnapshot;
 }
 
+/** 아직 유효한 캐시가 있으면 바로 돌려준다. 탭을 옮길 때 빈 화면 없이 그리는 데 쓴다. */
+export function getFreshRecordDataSnapshot(): RecordDataSnapshot | null {
+  return cachedRecordDataSnapshot && Date.now() - recordDataLoadedAt < RECORD_DATA_CACHE_TTL_MS ? cachedRecordDataSnapshot : null;
+}
+
 export function setRecordDataSnapshotCache(nextSnapshot: RecordDataSnapshot) {
   cachedRecordDataSnapshot = nextSnapshot;
 }
@@ -81,4 +87,5 @@ export function clearRecordDataSnapshotCache() {
   cachedRecordDataSnapshot = null;
   cachedLifeDataPromise = null;
   recordDataLoadedAt = 0;
+  clearUserTableCaches();
 }

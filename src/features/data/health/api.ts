@@ -1,5 +1,6 @@
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
+import { hasLifeOsSchema } from "@/lib/schemaStatus";
 import type { WeightRecord, WorkoutCondition, WorkoutSession, WorkoutType } from "@/types/domain";
 
 type WeightRow = {
@@ -24,6 +25,12 @@ type WorkoutRow = {
   duration_seconds: number | null;
   distance_km: number | string | null;
   memo: string | null;
+  title?: string | null;
+  end_time?: string | null;
+  rpe?: number | string | null;
+  calories?: number | null;
+  avg_heart_rate?: number | null;
+  template_id?: string | null;
 };
 
 type WeightInsert = Omit<WeightRow, "id"> & {
@@ -38,6 +45,25 @@ type WorkoutUpdate = Partial<Omit<WorkoutInsert, "user_id">>;
 
 const weightColumns = "id,record_date,weight_kg,measured_fasted,measured_at,muscle_mass_kg,body_fat_percent,memo";
 const workoutColumns = "id,workout_date,type,condition,start_time,is_all_day,duration_minutes,duration_seconds,distance_km,memo";
+
+const workoutExtColumns = ",title,end_time,rpe,calories,avg_heart_rate,template_id";
+
+async function getWorkoutColumns() {
+  return (await hasLifeOsSchema()) ? workoutColumns + workoutExtColumns : workoutColumns;
+}
+
+async function withWorkoutExt<T extends object>(payload: T, session: WorkoutSession) {
+  if (!(await hasLifeOsSchema())) return payload;
+  return {
+    ...payload,
+    title: session.title?.trim() || null,
+    end_time: session.isAllDay ? null : session.endTime ?? null,
+    rpe: session.rpe ?? null,
+    calories: session.calories ?? null,
+    avg_heart_rate: session.avgHeartRate ?? null,
+    template_id: session.templateId ?? null,
+  };
+}
 
 function toNumber(value: number | string | null) {
   if (value === null) return undefined;
@@ -69,6 +95,12 @@ function mapWorkoutRow(row: WorkoutRow): WorkoutSession {
     durationSeconds: row.duration_seconds ?? undefined,
     distanceKm: toNumber(row.distance_km),
     memo: row.memo ?? undefined,
+    title: row.title ?? undefined,
+    endTime: row.end_time?.slice(0, 5) || undefined,
+    rpe: row.rpe === undefined ? undefined : toNumber(row.rpe),
+    calories: row.calories ?? undefined,
+    avgHeartRate: row.avg_heart_rate ?? undefined,
+    templateId: row.template_id ?? undefined,
   };
 }
 
@@ -151,13 +183,13 @@ export async function fetchWorkoutSessionsFromDb() {
 
   const { data, error } = await supabase
     .from("workout_sessions")
-    .select(workoutColumns)
+    .select(await getWorkoutColumns())
     .eq("user_id", userId)
     .order("workout_date", { ascending: false })
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data as WorkoutRow[]).map(mapWorkoutRow);
+  return (data as unknown as WorkoutRow[]).map(mapWorkoutRow);
 }
 
 export async function createWorkoutSessionInDb(session: WorkoutSession) {
@@ -167,12 +199,12 @@ export async function createWorkoutSessionInDb(session: WorkoutSession) {
 
   const { data, error } = await supabase
     .from("workout_sessions")
-    .insert(mapWorkoutInsert(session, userId))
-    .select(workoutColumns)
+    .insert(await withWorkoutExt(mapWorkoutInsert(session, userId), session))
+    .select(await getWorkoutColumns())
     .single();
 
   if (error) throw error;
-  return mapWorkoutRow(data as WorkoutRow);
+  return mapWorkoutRow(data as unknown as WorkoutRow);
 }
 
 export async function updateWorkoutSessionInDb(session: WorkoutSession) {
@@ -182,14 +214,14 @@ export async function updateWorkoutSessionInDb(session: WorkoutSession) {
 
   const { data, error } = await supabase
     .from("workout_sessions")
-    .update(mapWorkoutUpdate(session))
+    .update(await withWorkoutExt(mapWorkoutUpdate(session), session))
     .eq("id", session.id)
     .eq("user_id", userId)
-    .select(workoutColumns)
+    .select(await getWorkoutColumns())
     .single();
 
   if (error) throw error;
-  return mapWorkoutRow(data as WorkoutRow);
+  return mapWorkoutRow(data as unknown as WorkoutRow);
 }
 
 export async function deleteWorkoutSessionFromDb(id: string) {

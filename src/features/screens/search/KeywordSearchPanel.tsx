@@ -33,7 +33,7 @@ export function KeywordSearchPanel() {
       <div className="life-search-controls life-search-controls--compact">
         <label className="life-search-controls__query">
           <Search aria-hidden size={18} />
-          <input aria-label="검색어" placeholder="검색어 입력" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input aria-label="검색어" placeholder="사람·장소·메모로 찾기" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
         <button className="life-search-period-button" aria-label="기간 설정" onClick={() => setIsPeriodOpen(true)} type="button">
           <CalendarRange aria-hidden size={16} />

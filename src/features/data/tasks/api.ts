@@ -1,7 +1,8 @@
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
+import { hasLifeOsSchema } from "@/lib/schemaStatus";
 import { deleteLinkedExpenseRecordInDb } from "@/features/data/ledger/api";
-import type { TaskItem, TaskPriority, TaskStatus } from "@/types/domain";
+import type { TaskItem, TaskPriority, TaskRecurrence, TaskStatus } from "@/types/domain";
 
 type TaskRow = {
   id: string;
@@ -27,6 +28,13 @@ type TaskRow = {
   place_phone: string | null;
   place_category: string | null;
   place_url: string | null;
+  project_id?: string | null;
+  parent_task_id?: string | null;
+  recurrence?: TaskRecurrence | null;
+  recurrence_days?: number[] | null;
+  recurrence_until?: string | null;
+  estimate_minutes?: number | null;
+  tags?: string[] | null;
 };
 
 type TaskInsert = Omit<TaskRow, "id"> & {
@@ -37,6 +45,28 @@ type TaskUpdate = Partial<Omit<TaskInsert, "user_id">>;
 
 const taskColumns =
   "id,title,status,priority,scheduled_date,due_date,start_time,end_time,is_all_day,completed_at,deferred_count,memo,expense_amount,companions,place_name,place_provider_name,place_address,place_latitude,place_longitude,place_provider_id,place_phone,place_category,place_url";
+
+const taskExtColumns = ",project_id,parent_task_id,recurrence,recurrence_days,recurrence_until,estimate_minutes,tags";
+
+async function getTaskColumns() {
+  return (await hasLifeOsSchema()) ? taskColumns + taskExtColumns : taskColumns;
+}
+
+function mapTaskExt(task: TaskItem) {
+  return {
+    project_id: task.projectId ?? null,
+    parent_task_id: task.parentTaskId ?? null,
+    recurrence: task.recurrence ?? null,
+    recurrence_days: task.recurrenceDays?.length ? task.recurrenceDays : null,
+    recurrence_until: task.recurrenceUntil ?? null,
+    estimate_minutes: task.estimateMinutes ?? null,
+    tags: task.tags ?? [],
+  };
+}
+
+async function withTaskExt<T extends object>(payload: T, task: TaskItem) {
+  return (await hasLifeOsSchema()) ? { ...payload, ...mapTaskExt(task) } : payload;
+}
 
 function mapRowPlace(row: TaskRow) {
   const latitude = row.place_latitude === null ? null : Number(row.place_latitude);
@@ -73,6 +103,13 @@ function mapRowToTask(row: TaskRow): TaskItem {
     expenseAmount: row.expense_amount === null ? undefined : Number(row.expense_amount),
     companions: row.companions ?? undefined,
     place: mapRowPlace(row),
+    projectId: row.project_id ?? undefined,
+    parentTaskId: row.parent_task_id ?? undefined,
+    recurrence: row.recurrence ?? undefined,
+    recurrenceDays: row.recurrence_days ?? undefined,
+    recurrenceUntil: row.recurrence_until ?? undefined,
+    estimateMinutes: row.estimate_minutes ?? undefined,
+    tags: row.tags ?? undefined,
   };
 }
 
@@ -138,13 +175,13 @@ export async function fetchTasksFromDb() {
 
   const { data, error } = await supabase
     .from("tasks")
-    .select(taskColumns)
+    .select(await getTaskColumns())
     .eq("user_id", userId)
     .order("scheduled_date", { ascending: true })
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data as TaskRow[]).map(mapRowToTask);
+  return (data as unknown as TaskRow[]).map(mapRowToTask);
 }
 
 export async function createTaskInDb(task: TaskItem) {
@@ -154,12 +191,12 @@ export async function createTaskInDb(task: TaskItem) {
 
   const { data, error } = await supabase
     .from("tasks")
-    .insert(mapTaskToInsert(task, userId))
-    .select(taskColumns)
+    .insert(await withTaskExt(mapTaskToInsert(task, userId), task))
+    .select(await getTaskColumns())
     .single();
 
   if (error) throw error;
-  return mapRowToTask(data as TaskRow);
+  return mapRowToTask(data as unknown as TaskRow);
 }
 
 export async function updateTaskInDb(task: TaskItem) {
@@ -169,14 +206,14 @@ export async function updateTaskInDb(task: TaskItem) {
 
   const { data, error } = await supabase
     .from("tasks")
-    .update(mapTaskToUpdate(task))
+    .update(await withTaskExt(mapTaskToUpdate(task), task))
     .eq("id", task.id)
     .eq("user_id", userId)
-    .select(taskColumns)
+    .select(await getTaskColumns())
     .single();
 
   if (error) throw error;
-  return mapRowToTask(data as TaskRow);
+  return mapRowToTask(data as unknown as TaskRow);
 }
 
 export async function deleteTaskFromDb(id: string) {

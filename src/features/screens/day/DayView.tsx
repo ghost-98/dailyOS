@@ -5,6 +5,9 @@ import { formatDateKey } from "@/features/calendar/dateUtils";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { confirmAction } from "@/lib/actionGuards";
 import { useRouter } from "next/navigation";
+import { QuickCapture } from "@/features/capture/QuickCapture";
+import { buildNextRecurringTask } from "@/features/plan/planLogic";
+import { DailyCheckinCard } from "@/features/checkin/DailyCheckinCard";
 
 type DayViewProps = {
   initialDate?: string;
@@ -83,6 +86,8 @@ function DayDataRouter({ initialDate, initialFocusId }: DayViewProps) {
         completedAt: isDone ? undefined : new Date().toISOString(),
         status: isDone ? "todo" : "done",
       });
+      const next = !isDone ? buildNextRecurringTask(task) : undefined;
+      if (next && !data.tasks.some((item) => item.title === next.title && item.scheduledDate === next.scheduledDate)) await mutations.createTask(next);
     },
   };
 
@@ -96,6 +101,12 @@ function DayDataRouter({ initialDate, initialFocusId }: DayViewProps) {
         initialFocusId={initialFocusId}
         tasks={data.tasks}
         dayActions={dayActions}
+        renderDayTop={(date) => (
+          <div className="day-top-stack">
+            <QuickCapture date={date} mutations={mutations} />
+            <DailyCheckinCard date={date} />
+          </div>
+        )}
       />
     </div>
   );

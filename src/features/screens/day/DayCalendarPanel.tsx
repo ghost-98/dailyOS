@@ -184,7 +184,7 @@ export function LifeCalendarDayPanel({ actions, focusItemId, isLoading, items, s
               <span>활동 타임라인</span>
               <span className="life-calendar-day-card__meta">
                 <b>{activityItems.length}건</b>
-                {timelineWeightLabel !== "- kg" && <span className="life-calendar-day-card__meta-value">{timelineWeightLabel}</span>}
+                {timelineWeightLabel !== "- kg" && <span className="life-calendar-day-card__meta-value">체중 {timelineWeightLabel}</span>}
               </span>
             </button>
             <div className="life-calendar-day-card__controls">
@@ -222,6 +222,7 @@ export function LifeCalendarDayPanel({ actions, focusItemId, isLoading, items, s
                       actions,
                       boundaryEntries,
                       isActivityEditMode,
+                      isLoading,
                       mode: row.mode,
                       isPlaceExpanded: expandedBoundaryModes[row.mode],
                       onAdd: () => openBoundaryCreate(row.mode),
@@ -691,6 +692,7 @@ function renderBoundaryRow({
   actions,
   boundaryEntries,
   isActivityEditMode,
+  isLoading,
   mode,
   isPlaceExpanded,
   onAdd,
@@ -701,6 +703,7 @@ function renderBoundaryRow({
   actions?: DayItemActions;
   boundaryEntries: { bedtime: DayActivityItem | null; wake: DayActivityItem | null };
   isActivityEditMode: boolean;
+  isLoading: boolean;
   mode: "bedtime" | "wake";
   isPlaceExpanded: boolean;
   onAdd: () => void;
@@ -711,7 +714,7 @@ function renderBoundaryRow({
   const item = mode === "wake" ? boundaryEntries.wake : boundaryEntries.bedtime;
   const hasItem = Boolean(item);
   const BoundaryIcon = mode === "wake" ? Sunrise : Moon;
-  const timeLabel = item ? formatBoundaryTime(item) : "-";
+  const timeLabel = item ? formatBoundaryTime(item) : "--:--";
   const placeLabel = item?.external.placeName ?? item?.external.memo ?? "";
   const canTogglePlace = hasItem && Boolean(placeLabel);
 
@@ -733,8 +736,12 @@ function renderBoundaryRow({
           <span className="life-calendar-day-boundary-row__place">{placeLabel}</span>
           <span className="life-calendar-day-boundary-row__place-toggle" aria-hidden>▾</span>
         </button>
+      ) : !hasItem && !isLoading && actions && !isActivityEditMode ? (
+        <button className="life-calendar-day-boundary-row__quick-add" onClick={onAdd} type="button">
+          <Plus aria-hidden size={13} /> {mode === "wake" ? "기상 시간 남기기" : "취침 시간 남기기"}
+        </button>
       ) : (
-        <span className="life-calendar-day-boundary-row__place life-calendar-day-boundary-row__place--empty">-</span>
+        <span className="life-calendar-day-boundary-row__place life-calendar-day-boundary-row__place--empty">{hasItem ? "" : mode === "wake" ? "기상" : "취침"}</span>
       )}
       <div className="life-calendar-day-boundary-row__actions">
         {actions && isActivityEditMode && !hasItem ? (

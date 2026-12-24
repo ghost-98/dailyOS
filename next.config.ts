@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // 개발 중 왼쪽 아래 Next 배지가 모바일 하단 탭을 가려서 끈다(배포 화면과 무관).
+  devIndicators: false,
   reactStrictMode: true,
 };
 

@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { Search, Settings } from "lucide-react";
+
+const utilities = [
+  { key: "search", href: "/m/search", label: "기록 찾기", icon: Search },
+  { key: "settings", href: "/m/settings", label: "설정", icon: Settings },
+] as const;
+
+/** 모바일 상단 유틸리티: 하단 탭에 없는 검색·설정을 연다. */
+export function MobileTopBar({ activePage, title }: { activePage?: string; title?: string }) {
+  return (
+    <header className="mobile-top-bar">
+      <strong className="mobile-top-bar__title">{title ?? "dailyOS"}</strong>
+      <nav className="mobile-top-bar__actions" aria-label="유틸리티">
+        {utilities.map(({ key, href, label, icon: Icon }) => (
+          <Link aria-current={activePage === key ? "page" : undefined} aria-label={label} className="mobile-top-bar__link" href={href} key={key} title={label}>
+            <Icon aria-hidden size={18} />
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}

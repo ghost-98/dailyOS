@@ -12,6 +12,7 @@
     "test:records": "node scripts/check-refactor.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@supabase/supabase-js": "^2.49.1",
     "lucide-react": "^0.468.0",
     "next": "^15.1.3",

@@ -77,9 +77,6 @@ export function PeopleView() {
     const trimmedName = createName.trim();
     if (!trimmedName || isSavingCreate) return;
 
-    const confirmed = confirmAction(`"${trimmedName}" 사람을 추가할까요?`);
-    if (!confirmed) return;
-
     setIsSavingCreate(true);
     try {
       const created = await createPersonInDb({
@@ -116,7 +113,6 @@ export function PeopleView() {
   const savePerson = async (person: PersonRecord) => {
     const nextName = editName.trim();
     if (!nextName || isSavingPerson) return;
-    if (!confirmAction(`"${person.name}" 사람 정보를 저장할까요?`)) return;
     setIsSavingPerson(true);
     setPersonMessage("");
     try {
