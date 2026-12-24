@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Lightbulb, NotebookPen, Sparkles } from "lucide-react";
-import { Metric } from "@/components/ui/Metric";
+import { ChevronRight, Dumbbell, Lightbulb, ListChecks, Moon, NotebookPen, Repeat, Smile, Sparkles, WalletCards, type LucideIcon } from "lucide-react";
 import { MiniChart } from "@/components/ui/MiniChart";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { MOOD_FACES } from "@/components/ui/ScaleInput";
@@ -16,6 +15,10 @@ import { buildDailyMetrics, compareSummaries, findCorrelations, formatMinutes, s
 import { useInsightSources } from "@/features/insights/useInsightSources";
 import { addDays, getWeekStart } from "@/features/workout/workoutMetrics";
 import type { ReviewKind, ReviewRecord } from "@/types/domain";
+
+type TrendKey = "mood" | "sleep" | "spend";
+type RankKey = "time" | "people" | "places";
+type SystemRow = { key: string; icon: LucideIcon; label: string; href: string; value?: string; sub?: string; delta?: string; tone?: "up" | "down" };
 
 type PeriodKey = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last30";
 
@@ -47,6 +50,8 @@ export function InsightsView() {
   const { context, isLoading } = useInsightSources();
   const [periodKey, setPeriodKey] = useState<PeriodKey>("thisWeek");
   const [view, setView] = useState<"overview" | "review" | "ask">("overview");
+  const [trend, setTrend] = useState<TrendKey>("mood");
+  const [rank, setRank] = useState<RankKey>("time");
   // 검색 화면의 '물어보기' 링크(?view=ask)로 들어오면 대화부터 연다.
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("view");
@@ -68,24 +73,43 @@ export function InsightsView() {
   const hasSpend = metrics.some((day) => day.spend);
   const signed = (value: number, text: string) => `${value > 0 ? "+" : "−"}${text}`;
   const toneOf = (value: number | undefined, invert = false): "up" | "down" | undefined => (!value ? undefined : (value > 0) !== invert ? "up" : "down");
-  const summaryMetrics: Array<{ label: string; value?: string; unit?: string; delta?: string; tone?: "up" | "down" }> = [
-    { label: "운동", value: summary.workoutCount ? `${summary.workoutCount}` : undefined, unit: "회", delta: delta.workoutCount ? signed(delta.workoutCount, `${Math.abs(delta.workoutCount)}회`) : undefined, tone: toneOf(delta.workoutCount) },
-    { label: "지출", value: summary.totalSpend ? `₩${summary.totalSpend.toLocaleString("ko-KR")}` : undefined, delta: delta.spend ? signed(delta.spend, `₩${Math.abs(delta.spend).toLocaleString("ko-KR")}`) : undefined, tone: toneOf(delta.spend, true) },
-    { label: "평균 수면", value: summary.avgSleepMinutes ? formatMinutes(summary.avgSleepMinutes) : undefined, delta: delta.sleepMinutes ? signed(delta.sleepMinutes, `${Math.abs(Math.round(delta.sleepMinutes))}분`) : undefined, tone: toneOf(delta.sleepMinutes) },
-    { label: "평균 기분", value: summary.avgMood ? `${MOOD_FACES[Math.round(summary.avgMood) - 1]} ${summary.avgMood}` : undefined, delta: delta.mood ? signed(delta.mood, `${Math.abs(delta.mood)}`) : undefined, tone: toneOf(delta.mood) },
-    { label: "할 일", value: summary.taskCompletion !== undefined ? `${Math.round(summary.taskCompletion * 100)}` : undefined, unit: "%", delta: delta.taskCompletion ? signed(delta.taskCompletion, `${Math.abs(Math.round(delta.taskCompletion * 100))}%p`) : undefined, tone: toneOf(delta.taskCompletion) },
-    { label: "습관", value: summary.habitCompletion !== undefined ? `${Math.round(summary.habitCompletion * 100)}` : undefined, unit: "%" },
-    { label: "기상", value: summary.avgWakeTime },
-    { label: "취침", value: summary.avgBedTime },
+  // 시스템별 한 줄: 각 시스템과 같은 이름·아이콘으로 보여 주고, 누르면 그 시스템으로 간다.
+  const systemRows: SystemRow[] = [
+    { key: "workout", icon: Dumbbell, label: "운동", href: "/m/other?view=workout", value: summary.workoutCount ? `${summary.workoutCount}회` : undefined, sub: summary.workoutMinutes ? formatMinutes(summary.workoutMinutes) : undefined, delta: delta.workoutCount ? signed(delta.workoutCount, `${Math.abs(delta.workoutCount)}회`) : undefined, tone: toneOf(delta.workoutCount) },
+    { key: "tasks", icon: ListChecks, label: "할 일", href: "/m/plan", value: summary.taskCompletion !== undefined ? `${Math.round(summary.taskCompletion * 100)}%` : undefined, sub: summary.tasksPlanned ? `${summary.tasksDone}/${summary.tasksPlanned}개 완료` : undefined, delta: delta.taskCompletion ? signed(delta.taskCompletion, `${Math.abs(Math.round(delta.taskCompletion * 100))}%p`) : undefined, tone: toneOf(delta.taskCompletion) },
+    { key: "habits", icon: Repeat, label: "습관", href: "/m/plan", value: summary.habitCompletion !== undefined ? `${Math.round(summary.habitCompletion * 100)}%` : undefined, sub: "예정한 날 대비" },
+    { key: "spend", icon: WalletCards, label: "지출", href: "/m/other?view=ledger", value: summary.totalSpend ? `₩${summary.totalSpend.toLocaleString("ko-KR")}` : undefined, delta: delta.spend ? signed(delta.spend, `₩${Math.abs(delta.spend).toLocaleString("ko-KR")}`) : undefined, tone: toneOf(delta.spend, true) },
+    { key: "sleep", icon: Moon, label: "수면", href: "/m/day", value: summary.avgSleepMinutes ? formatMinutes(summary.avgSleepMinutes) : summary.avgWakeTime ? `기상 ${summary.avgWakeTime}` : undefined, sub: [summary.avgBedTime ? `취침 ${summary.avgBedTime}` : "", summary.avgSleepMinutes && summary.avgWakeTime ? `기상 ${summary.avgWakeTime}` : ""].filter(Boolean).join(" · ") || undefined, delta: delta.sleepMinutes ? signed(delta.sleepMinutes, `${Math.abs(Math.round(delta.sleepMinutes))}분`) : undefined, tone: toneOf(delta.sleepMinutes) },
+    { key: "mood", icon: Smile, label: "기분", href: "/m/day", value: summary.avgMood ? `${MOOD_FACES[Math.round(summary.avgMood) - 1]} ${summary.avgMood}` : undefined, delta: delta.mood ? signed(delta.mood, `${Math.abs(delta.mood)}`) : undefined, tone: toneOf(delta.mood) },
   ];
+  const filledRows = systemRows.filter((row) => row.value);
+  const emptyRows = systemRows.filter((row) => !row.value);
   const periodWord = PERIODS.find((item) => item.key === periodKey)?.label ?? "이 기간";
-  const highlights: Array<{ icon: string; text: string }> = [];
-  // 요약 숫자(운동·지출·수면)와 겹치는 문장은 두지 않고, 숫자로는 안 보이는 발견만 문장으로 남긴다.
-  if (!summary.workoutCount && previous.workoutCount) highlights.push({ icon: "🏃", text: `${periodWord}엔 아직 운동 기록이 없어요. 직전 기간엔 ${previous.workoutCount}회 했어요.` });
-  if (summary.topCategories[0]) highlights.push({ icon: "⏱️", text: `'${summary.topCategories[0].name}'에 가장 많은 시간(${formatMinutes(summary.topCategories[0].minutes)})을 썼어요.` });
-  if (summary.topPeople[0]) highlights.push({ icon: "👥", text: `${withParticle(summary.topPeople[0].name)} 가장 자주 함께했어요 (${summary.topPeople[0].days}일).` });
-  if (patterns[0] && patterns[0].strength !== "weak") highlights.push({ icon: "💡", text: patterns[0].sentence });
-  const missingMetrics = summaryMetrics.filter((item) => !item.value && ["평균 수면", "평균 기분"].includes(item.label)).map((item) => item.label.replace("평균 ", ""));
+  // 발견: 숫자로는 안 보이는 것만 최대 3줄. 패턴도 여기로 합친다.
+  const findings: string[] = [];
+  if (!summary.workoutCount && previous.workoutCount) findings.push(`${periodWord}엔 아직 운동 기록이 없어요. 직전 기간엔 ${previous.workoutCount}회 했어요.`);
+  if (summary.topCategories[0]) findings.push(`'${summary.topCategories[0].name}'에 가장 많은 시간(${formatMinutes(summary.topCategories[0].minutes)})을 썼어요.`);
+  if (summary.topPeople[0]) findings.push(`${withParticle(summary.topPeople[0].name)} 가장 자주 함께했어요 (${summary.topPeople[0].days}일).`);
+  for (const pattern of patterns) if (pattern.strength !== "weak" && findings.length < 4) findings.push(pattern.sentence);
+
+  const trendTabs = ([
+    hasMood ? { key: "mood", label: "기분" } : null,
+    hasSleep ? { key: "sleep", label: "수면" } : null,
+    hasSpend ? { key: "spend", label: "지출" } : null,
+  ].filter(Boolean) as Array<{ key: TrendKey; label: string }>);
+  const activeTrend = trendTabs.find((item) => item.key === trend)?.key ?? trendTabs[0]?.key;
+  const rankTabs = ([
+    summary.topCategories.length ? { key: "time", label: "시간" } : null,
+    summary.topPeople.length ? { key: "people", label: "사람" } : null,
+    summary.topPlaces.length ? { key: "places", label: "장소" } : null,
+  ].filter(Boolean) as Array<{ key: RankKey; label: string }>);
+  const activeRank = rankTabs.find((item) => item.key === rank)?.key ?? rankTabs[0]?.key;
+
+  const periodSelect = (
+    <select aria-label="기간" className="insights-period-select" onChange={(event) => setPeriodKey(event.target.value as PeriodKey)} value={periodKey}>
+      {PERIODS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+    </select>
+  );
 
   return (
     <div className="life-page">
@@ -96,88 +120,78 @@ export function InsightsView() {
           ))}
         </div>
 
-        {view !== "ask" ? (
-          <div className="os-chip-row insights-period" role="radiogroup" aria-label="기간">
-            {PERIODS.map((item) => <button aria-checked={periodKey === item.key} className={periodKey === item.key ? "os-chip os-chip--active" : "os-chip"} key={item.key} onClick={() => setPeriodKey(item.key)} role="radio" type="button">{item.label}</button>)}
-          </div>
-        ) : null}
-
         {view === "overview" ? (
           <>
-        <section className="os-card insights-highlights" aria-label="기간 요약">
-          <div className="os-card__head">
-            <strong>{label(period.start)} – {label(period.end)}</strong>
-            <span className="os-muted" title="증감은 직전 기간 대비">{isLoading ? "불러오는 중" : `${summary.recordedDays}/${summary.days}일 기록`}</span>
-          </div>
-          {isLoading ? <SkeletonRows count={2} /> : (
-            <>
-              <div className="os-metrics os-metrics--wrap">
-                {summaryMetrics.filter((item) => item.value).map((item) => <Metric delta={item.delta} key={item.label} label={item.label} tone={item.tone} unit={item.unit} value={item.value ?? ""} />)}
+            <section className="os-card insights-summary" aria-label="기간 요약">
+              <div className="os-card__head">
+                {periodSelect}
+                <span className="os-muted" title="증감은 직전 기간 대비">{label(period.start)} – {label(period.end)} · {isLoading ? "불러오는 중" : `${summary.recordedDays}/${summary.days}일 기록`}</span>
               </div>
-              {highlights.length ? (
-                <ul>
-                  {highlights.map((item) => <li key={item.text}><span aria-hidden>{item.icon}</span><p>{item.text}</p></li>)}
+              {isLoading ? <SkeletonRows count={3} /> : (
+                <>
+                  {filledRows.length ? (
+                    <ul className="insight-rows">
+                      {filledRows.map((row) => (
+                        <li key={row.key}>
+                          <Link className="insight-row" href={row.href}>
+                            <span className="insight-row__icon"><row.icon aria-hidden size={16} /></span>
+                            <span className="insight-row__label"><strong>{row.label}</strong>{row.sub ? <small>{row.sub}</small> : null}</span>
+                            <span className="insight-row__value"><strong>{row.value}</strong>{row.delta ? <em className={row.tone ? `os-metric__delta os-metric__delta--${row.tone}` : "os-metric__delta"}>{row.delta}</em> : null}</span>
+                            <ChevronRight aria-hidden className="insight-row__chevron" size={15} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <div className="plan-empty"><strong>{periodWord} 기록이 아직 없어요</strong><span>활동이나 할 일을 남기면 여기에 모여요.</span></div>}
+                  {emptyRows.length && filledRows.length ? <p className="os-hint">아직 없음: {emptyRows.map((row) => row.label).join(" · ")}</p> : null}
+                </>
+              )}
+            </section>
+
+            {!isLoading && findings.length ? (
+              <section className="os-card" aria-label="발견">
+                <div className="os-card__head"><strong><Lightbulb aria-hidden size={15} /> 발견</strong><span className="os-muted" title="경향이며 인과가 아니에요">기록에서 찾은 것</span></div>
+                <ul className="insight-findings">
+                  {findings.slice(0, 4).map((text) => <li key={text}>{text}</li>)}
                 </ul>
-              ) : null}
-              {missingMetrics.length ? <p className="os-hint">하루 화면에서 기분과 취침·기상을 남기면 {missingMetrics.join("·")}도 여기에 보여요.</p> : null}
-            </>
-          )}
-        </section>
+              </section>
+            ) : null}
 
-        {hasMood || hasSleep || hasSpend ? (
-          <div className="os-grid-2">
-            {hasMood ? (
-              <section className="os-card">
-                <div className="os-card__head"><strong>기분</strong><span className="os-muted">1~5점</span></div>
-                <MiniChart ariaLabel="날짜별 기분" formatValue={(value) => `${value}점`} kind="line" points={metrics.filter((day) => day.mood ?? day.activityMood).map((day) => ({ label: label(day.date), value: day.mood ?? day.activityMood ?? 0, detail: `${day.date}${day.highlight ? ` · ${day.highlight}` : ""}` }))} />
+            {!isLoading && activeTrend ? (
+              <section className="os-card" aria-label="흐름">
+                <div className="os-card__head">
+                  <strong>흐름</strong>
+                  {trendTabs.length > 1 ? (
+                    <div className="os-seg os-seg--sm" role="radiogroup" aria-label="흐름 항목">
+                      {trendTabs.map((item) => <button aria-checked={activeTrend === item.key} className={activeTrend === item.key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={item.key} onClick={() => setTrend(item.key)} role="radio" type="button">{item.label}</button>)}
+                    </div>
+                  ) : <span className="os-muted">{trendTabs[0]?.label}</span>}
+                </div>
+                {activeTrend === "mood" ? <MiniChart ariaLabel="날짜별 기분" formatValue={(value) => `${value}점`} kind="line" points={metrics.filter((day) => day.mood ?? day.activityMood).map((day) => ({ label: label(day.date), value: day.mood ?? day.activityMood ?? 0, detail: `${day.date}${day.highlight ? ` · ${day.highlight}` : ""}` }))} /> : null}
+                {activeTrend === "sleep" ? <MiniChart ariaLabel="날짜별 수면 시간" formatValue={(value) => formatMinutes(value)} points={metrics.map((day) => ({ label: label(day.date), value: day.sleepMinutes ?? 0, detail: `${day.date} · ${day.bedTime ?? "?"} → ${day.wakeTime ?? "?"}` }))} /> : null}
+                {activeTrend === "spend" ? <MiniChart ariaLabel="날짜별 지출" formatValue={(value) => `₩${value.toLocaleString("ko-KR")}`} points={metrics.map((day) => ({ label: label(day.date), value: day.spend, detail: day.date }))} /> : null}
               </section>
             ) : null}
-            {hasSleep ? (
-              <section className="os-card">
-                <div className="os-card__head"><strong>수면</strong><span className="os-muted">취침→기상</span></div>
-                <MiniChart ariaLabel="날짜별 수면 시간" formatValue={(value) => formatMinutes(value)} points={metrics.map((day) => ({ label: label(day.date), value: day.sleepMinutes ?? 0, detail: `${day.date} · ${day.bedTime ?? "?"} → ${day.wakeTime ?? "?"}` }))} />
-              </section>
-            ) : null}
-            {hasSpend ? (
-              <section className="os-card">
-                <div className="os-card__head"><strong>지출</strong><span className="os-muted">일별 합계</span></div>
-                <MiniChart ariaLabel="날짜별 지출" formatValue={(value) => `₩${value.toLocaleString("ko-KR")}`} points={metrics.map((day) => ({ label: label(day.date), value: day.spend, detail: day.date }))} />
-              </section>
-            ) : null}
-          </div>
-        ) : null}
 
-        {summary.topCategories.length || summary.topPeople.length || summary.topPlaces.length ? (
-          <div className="os-grid-2">
-            {summary.topCategories.length ? (
-              <section className="os-card">
-                <div className="os-card__head"><strong>시간을 쓴 곳</strong><span className="os-muted">시간이 있는 활동</span></div>
-                <RankList items={summary.topCategories.map((item) => ({ name: item.name, value: item.minutes, text: formatMinutes(item.minutes) }))} />
+            {!isLoading && activeRank ? (
+              <section className="os-card" aria-label="많이 한 것">
+                <div className="os-card__head">
+                  <strong>많이 한 것</strong>
+                  {rankTabs.length > 1 ? (
+                    <div className="os-seg os-seg--sm" role="radiogroup" aria-label="순위 항목">
+                      {rankTabs.map((item) => <button aria-checked={activeRank === item.key} className={activeRank === item.key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={item.key} onClick={() => setRank(item.key)} role="radio" type="button">{item.label}</button>)}
+                    </div>
+                  ) : <span className="os-muted">{rankTabs[0]?.label}</span>}
+                </div>
+                {activeRank === "time" ? <RankList items={summary.topCategories.slice(0, 5).map((item) => ({ name: item.name, value: item.minutes, text: formatMinutes(item.minutes) }))} /> : null}
+                {activeRank === "people" ? <RankList items={summary.topPeople.slice(0, 5).map((item) => ({ name: item.name, value: item.days, text: `${item.days}일` }))} /> : null}
+                {activeRank === "places" ? <RankList items={summary.topPlaces.slice(0, 5).map((item) => ({ name: item.name, value: item.days, text: `${item.days}일` }))} /> : null}
               </section>
             ) : null}
-            {summary.topPeople.length || summary.topPlaces.length ? (
-              <section className="os-card">
-                <div className="os-card__head"><strong>함께한 사람 · 장소</strong><span className="os-muted">날 수</span></div>
-                {summary.topPeople.length ? <RankList items={summary.topPeople.map((item) => ({ name: item.name, value: item.days, text: `${item.days}일` }))} /> : null}
-                {summary.topPlaces.length ? <><span className="os-subhead">장소</span><RankList items={summary.topPlaces.slice(0, 4).map((item) => ({ name: item.name, value: item.days, text: `${item.days}일` }))} /></> : null}
-              </section>
-            ) : null}
-          </div>
-        ) : null}
-
-        {patterns.length ? (
-          <section className="os-card">
-            <div className="os-card__head"><strong><Lightbulb aria-hidden size={15} /> 발견한 패턴</strong><span className="os-muted" title="경향이며 인과가 아니에요">최근 90일</span></div>
-            <ul className="pattern-list">
-              {patterns.map((pattern) => <li className={`pattern-list__item pattern-list__item--${pattern.strength}`} key={pattern.id}><span>{pattern.sentence}</span><small>{pattern.strength === "strong" ? "뚜렷함" : pattern.strength === "moderate" ? "보통" : "약함"} · n={pattern.n}</small></li>)}
-            </ul>
-          </section>
-        ) : null}
-
           </>
         ) : null}
 
-        {view === "review" ? <><ReviewEditor context={context} kind={period.kind} metrics={metrics} patterns={patterns.map((pattern) => pattern.sentence)} periodEnd={period.end} periodStart={period.start} previous={previous} summary={summary} /><PastReviews /></> : null}
+        {view === "review" ? <><ReviewEditor context={context} periodControl={periodSelect} kind={period.kind} metrics={metrics} patterns={patterns.map((pattern) => pattern.sentence)} periodEnd={period.end} periodStart={period.start} previous={previous} summary={summary} /><PastReviews /></> : null}
 
         {view === "ask" ? <AssistantChat context={context} /> : null}
       </div>
@@ -202,6 +216,7 @@ function RankList({ items }: { items: Array<{ name: string; value: number; text:
 
 type ReviewEditorProps = {
   context: ToolContext;
+  periodControl: ReactNode;
   kind: ReviewKind;
   metrics: DailyMetric[];
   patterns: string[];
@@ -211,7 +226,7 @@ type ReviewEditorProps = {
   summary: PeriodSummary;
 };
 
-function ReviewEditor({ context, kind, metrics, patterns, periodEnd, periodStart, previous, summary }: ReviewEditorProps) {
+function ReviewEditor({ context, periodControl, kind, metrics, patterns, periodEnd, periodStart, previous, summary }: ReviewEditorProps) {
   const [review, setReview] = useState<ReviewRecord | null>(null);
   const [content, setContent] = useState("");
   const [isDrafting, setIsDrafting] = useState(false);
@@ -276,7 +291,7 @@ function ReviewEditor({ context, kind, metrics, patterns, periodEnd, periodStart
   return (
     <section className="os-card review-editor" aria-label="회고">
       <div className="os-card__head">
-        <strong><NotebookPen aria-hidden size={15} /> {kind === "week" ? "주간" : kind === "month" ? "월간" : "기간"} 회고</strong>
+        <strong className="review-editor__title"><NotebookPen aria-hidden size={15} /> {periodControl} 회고</strong>
         <span className="os-muted">{review?.updatedAt ? `저장됨 ${review.updatedAt.slice(0, 10)}` : "아직 없음"}</span>
       </div>
       <textarea aria-label="회고 내용" onChange={(event) => setContent(event.target.value)} placeholder={"이번 기간을 돌아보며 적어 보세요.\n· 잘된 것 / 아쉬운 것 / 다음에 시도할 것"} rows={6} value={content} />

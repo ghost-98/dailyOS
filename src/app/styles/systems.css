@@ -110,7 +110,7 @@ span.os-chip { cursor: default; }
 .os-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-soft); }
 .os-seg--wide { display: flex; }
 .os-seg--wide .os-seg__item { flex: 1; }
-@media (min-width: 821px) { .os-seg--wide { max-width: 520px; } .insights-period .os-seg { max-width: 520px; } }
+@media (min-width: 821px) { .os-seg--wide { max-width: 520px; } }
 .os-seg--scroll { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .os-seg--scroll::-webkit-scrollbar { display: none; }
 .os-seg--scroll .os-seg__item { flex: 1 0 auto; white-space: nowrap; }
@@ -301,9 +301,6 @@ span.os-chip { cursor: default; }
 .routine-card__items { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 
 /* ---------- 인사이트 ---------- */
-.insights-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.insights-period .os-seg { flex: 1 1 280px; }
-.insights-period > .os-muted { font-variant-numeric: tabular-nums; }
 .rank-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rank-list li { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr auto; align-items: center; gap: 10px; font-size: 13.5px; }
 .rank-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -382,10 +379,6 @@ span.os-chip { cursor: default; }
 .workout-month__head strong { font-size: 15px; font-weight: 800; }
 
 /* 인사이트: 하이라이트 문장 · 지난 회고 */
-.insights-highlights ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.insights-highlights li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 10px; }
-.insights-highlights li > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--surface-soft); font-size: 15px; }
-.insights-highlights p { margin: 0; padding-top: 4px; font-size: 14.5px; line-height: 1.5; word-break: keep-all; }
 .past-review { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
 .past-review:first-child { border-top: 0; }
 .past-review__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
@@ -403,8 +396,6 @@ span.os-chip { cursor: default; }
 .os-add-row { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border: 1px dashed rgba(255,255,255,.14); border-radius: 14px; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .os-add-row:hover { color: var(--text); border-color: rgba(255,255,255,.24); }
 @media (min-width: 821px) { .os-add-row { border-color: var(--desktop-border); } }
-.insights-highlights .os-metrics + ul { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
-@media (min-width: 821px) { .insights-highlights .os-metrics + ul { border-top-color: var(--desktop-border); } }
 .checkin-card__quick { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .checkin-card__quick > strong { flex: none; font-size: 14.5px; }
 .checkin-card__quick > :last-child { flex: 1 1 auto; max-width: 260px; }
@@ -439,3 +430,43 @@ span.os-chip { cursor: default; }
 @media (min-width: 821px) {
   .other-workspace .life-other-switcher { grid-template-columns: repeat(5, auto); }
 }
+
+/* 할 일: 안 함 상태와 전체 목록 */
+.task-row--skipped .task-row__title > span { color: var(--muted); text-decoration: line-through; text-decoration-style: dashed; }
+.task-check--skipped { border-style: dashed; color: var(--muted); }
+.os-subhead--warn { color: var(--amber, #f5b85c); }
+.plan-group { display: grid; gap: 2px; }
+.plan-group + .plan-group { margin-top: 8px; }
+.os-text-btn--muted { color: var(--muted); }
+.task-row__detail > .os-seg { max-width: 320px; }
+.workout-set-table--reps .workout-set-row { grid-template-columns: 30px minmax(0, 1fr) 34px; }
+.workout-editor .os-card > .os-seg { width: 100%; }
+
+/* 인사이트: 시스템별 한 줄 요약 · 발견 · 흐름 · 많이 한 것 */
+.insights-period-select { appearance: none; -webkit-appearance: none; padding: 4px 24px 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 9px center; color: inherit; font: inherit; font-size: 14px; font-weight: 760; cursor: pointer; }
+.insights-summary .os-card__head { flex-wrap: wrap; gap: 6px; }
+.insights-summary .os-card__head > .os-muted { font-size: 12px; font-variant-numeric: tabular-nums; }
+.insight-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.insight-rows > li + li { border-top: 1px solid var(--line); }
+.insight-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; align-items: center; gap: 10px; padding: 10px 0; color: inherit; text-decoration: none; }
+.insight-row__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-soft); color: var(--accent, #a8b4ff); }
+.insight-row__label { display: grid; gap: 1px; min-width: 0; }
+.insight-row__label strong { font-size: 14.5px; font-weight: 760; }
+.insight-row__label small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.insight-row__value { display: grid; justify-items: end; gap: 1px; }
+.insight-row__value strong { font-size: 16px; font-weight: 820; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.insight-row__value .os-metric__delta { font-size: 11.5px; }
+.insight-row__chevron { color: var(--muted); opacity: .6; }
+.insight-findings { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; }
+.insight-findings li { font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.insight-findings li::marker { color: var(--muted); }
+.os-seg--sm .os-seg__item { min-height: 28px; padding: 3px 10px; font-size: 12.5px; }
+.review-editor__title { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 821px) {
+  .insight-rows > li + li { border-top-color: var(--desktop-border); }
+  .insight-row:hover .insight-row__label strong { color: var(--desktop-accent); }
+  .insights-period-select { border-color: var(--desktop-border); background-color: var(--desktop-card); }
+}
+.os-seg__item { white-space: nowrap; }
+@media (max-width: 820px) { .os-seg--wide .os-seg__item { padding-inline: 6px; } }
+select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 9px center !important; padding-right: 26px !important; }
