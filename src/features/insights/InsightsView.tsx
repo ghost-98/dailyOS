@@ -24,7 +24,6 @@ const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: "lastWeek", label: "지난 주" },
   { key: "thisMonth", label: "이번 달" },
   { key: "lastMonth", label: "지난 달" },
-  { key: "last30", label: "30일" },
 ];
 
 function resolvePeriod(key: PeriodKey, today: string): { start: string; end: string; kind: ReviewKind; prevStart: string; prevEnd: string } {
@@ -76,14 +75,12 @@ export function InsightsView() {
   ];
   const periodWord = PERIODS.find((item) => item.key === periodKey)?.label ?? "이 기간";
   const highlights: Array<{ icon: string; text: string }> = [];
-  if (summary.workoutCount) highlights.push({ icon: "🏃", text: `${periodWord} 운동 ${summary.workoutCount}회, ${summary.workoutMinutes}분${delta.workoutCount ? ` — 직전 기간보다 ${Math.abs(delta.workoutCount)}회 ${delta.workoutCount > 0 ? "많아요" : "적어요"}` : ""}` });
-  else if (previous.workoutCount) highlights.push({ icon: "🏃", text: `${periodWord}엔 아직 운동 기록이 없어요. 직전 기간엔 ${previous.workoutCount}회 했어요.` });
+  // 요약 숫자(운동·지출·수면)와 겹치는 문장은 두지 않고, 숫자로는 안 보이는 발견만 문장으로 남긴다.
+  if (!summary.workoutCount && previous.workoutCount) highlights.push({ icon: "🏃", text: `${periodWord}엔 아직 운동 기록이 없어요. 직전 기간엔 ${previous.workoutCount}회 했어요.` });
   if (summary.topCategories[0]) highlights.push({ icon: "⏱️", text: `'${summary.topCategories[0].name}'에 가장 많은 시간(${formatMinutes(summary.topCategories[0].minutes)})을 썼어요.` });
-  if (summary.totalSpend) highlights.push({ icon: "💳", text: `지출 ₩${summary.totalSpend.toLocaleString("ko-KR")}${delta.spend ? ` — 직전 기간보다 ₩${Math.abs(delta.spend).toLocaleString("ko-KR")} ${delta.spend > 0 ? "늘었어요" : "줄었어요"}` : ""}` });
   if (summary.topPeople[0]) highlights.push({ icon: "👥", text: `${withParticle(summary.topPeople[0].name)} 가장 자주 함께했어요 (${summary.topPeople[0].days}일).` });
-  if (summary.avgSleepMinutes) highlights.push({ icon: "🌙", text: `평균 수면 ${formatMinutes(summary.avgSleepMinutes)}${delta.sleepMinutes ? ` — 직전 기간보다 ${Math.abs(Math.round(delta.sleepMinutes))}분 ${delta.sleepMinutes > 0 ? "더 잤어요" : "덜 잤어요"}` : ""}` });
   if (patterns[0] && patterns[0].strength !== "weak") highlights.push({ icon: "💡", text: patterns[0].sentence });
-  const missingMetrics = summaryMetrics.filter((item) => !item.value && ["평균 수면", "평균 기분", "할 일"].includes(item.label)).map((item) => item.label.replace("평균 ", ""));
+  const missingMetrics = summaryMetrics.filter((item) => !item.value && ["평균 수면", "평균 기분"].includes(item.label)).map((item) => item.label.replace("평균 ", ""));
 
   return (
     <div className="life-page">
@@ -94,35 +91,30 @@ export function InsightsView() {
           ))}
         </div>
 
-        {view !== "ask" ? <div className="insights-period">
-          <div className="os-seg os-seg--scroll" role="radiogroup" aria-label="기간">
-            {PERIODS.map((item) => <button aria-checked={periodKey === item.key} className={periodKey === item.key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={item.key} onClick={() => setPeriodKey(item.key)} role="radio" type="button">{item.label}</button>)}
+        {view !== "ask" ? (
+          <div className="os-chip-row insights-period" role="radiogroup" aria-label="기간">
+            {PERIODS.map((item) => <button aria-checked={periodKey === item.key} className={periodKey === item.key ? "os-chip os-chip--active" : "os-chip"} key={item.key} onClick={() => setPeriodKey(item.key)} role="radio" type="button">{item.label}</button>)}
           </div>
-          <span className="os-muted">{label(period.start)} – {label(period.end)}</span>
-        </div> : null}
+        ) : null}
 
         {view === "overview" ? (
           <>
-        {!isLoading && highlights.length ? (
-          <section className="os-card insights-highlights" aria-label="하이라이트">
-            <div className="os-card__head"><strong><Sparkles aria-hidden size={15} /> 하이라이트</strong><span className="os-muted">{PERIODS.find((item) => item.key === periodKey)?.label}</span></div>
-            <ul>
-              {highlights.map((item) => <li key={item.text}><span aria-hidden>{item.icon}</span><p>{item.text}</p></li>)}
-            </ul>
-          </section>
-        ) : null}
-
-        <section className="os-card" aria-label="기간 요약">
+        <section className="os-card insights-highlights" aria-label="기간 요약">
           <div className="os-card__head">
-            <strong>요약</strong>
-            <span className="os-muted">{isLoading ? "불러오는 중" : `${summary.recordedDays}/${summary.days}일 기록 · 증감은 직전 기간 대비`}</span>
+            <strong>{label(period.start)} – {label(period.end)}</strong>
+            <span className="os-muted" title="증감은 직전 기간 대비">{isLoading ? "불러오는 중" : `${summary.recordedDays}/${summary.days}일 기록`}</span>
           </div>
           {isLoading ? <SkeletonRows count={2} /> : (
             <>
               <div className="os-metrics os-metrics--wrap">
                 {summaryMetrics.filter((item) => item.value).map((item) => <Metric delta={item.delta} key={item.label} label={item.label} tone={item.tone} unit={item.unit} value={item.value ?? ""} />)}
               </div>
-              {missingMetrics.length ? <p className="os-hint">아직 {missingMetrics.join("·")} 기록이 없어요. 하루 화면에서 체크인과 취침·기상을 남기면 여기에 함께 보여요.</p> : null}
+              {highlights.length ? (
+                <ul>
+                  {highlights.map((item) => <li key={item.text}><span aria-hidden>{item.icon}</span><p>{item.text}</p></li>)}
+                </ul>
+              ) : null}
+              {missingMetrics.length ? <p className="os-hint">하루 화면에서 기분과 취침·기상을 남기면 {missingMetrics.join("·")}도 여기에 보여요.</p> : null}
             </>
           )}
         </section>
@@ -168,14 +160,14 @@ export function InsightsView() {
           </div>
         ) : null}
 
-        <section className="os-card">
-          <div className="os-card__head"><strong><Lightbulb aria-hidden size={15} /> 발견한 패턴</strong><span className="os-muted">최근 90일 · 경향이며 인과가 아니에요</span></div>
-          {patterns.length === 0 ? <p className="os-muted">체크인(기분·에너지)과 취침·기상을 2주 이상 남기면 나만의 패턴이 나타나요.</p> : (
+        {patterns.length ? (
+          <section className="os-card">
+            <div className="os-card__head"><strong><Lightbulb aria-hidden size={15} /> 발견한 패턴</strong><span className="os-muted" title="경향이며 인과가 아니에요">최근 90일</span></div>
             <ul className="pattern-list">
               {patterns.map((pattern) => <li className={`pattern-list__item pattern-list__item--${pattern.strength}`} key={pattern.id}><span>{pattern.sentence}</span><small>{pattern.strength === "strong" ? "뚜렷함" : pattern.strength === "moderate" ? "보통" : "약함"} · n={pattern.n}</small></li>)}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
 
           </>
         ) : null}

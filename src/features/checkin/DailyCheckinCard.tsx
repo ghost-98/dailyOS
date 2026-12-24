@@ -58,19 +58,20 @@ export function DailyCheckinCard({ date }: { date: string }) {
           </span>
           <ChevronDown aria-hidden className="checkin-card__summary-chevron" size={16} />
         </button>
-      ) : (
+      ) : isOpen ? (
         <>
           <div className="checkin-card__head">
-            <div>
-              <strong>{date === formatDateKey(new Date()) ? "오늘 어땠나요?" : "이날은 어땠나요?"}</strong>
-              <span className="os-muted">{draft.mood ? "세부 지표는 선택, 저장은 아래 버튼" : "기분을 탭하면 바로 저장돼요"}</span>
-            </div>
-            <button aria-expanded={isOpen} aria-label={isOpen ? "체크인 접기" : "체크인 펼치기"} className="os-icon-btn" onClick={() => setIsOpen((value) => !value)} type="button">
-              {isOpen ? <ChevronUp aria-hidden size={18} /> : <ChevronDown aria-hidden size={18} />}
-            </button>
+            <strong>{date === formatDateKey(new Date()) ? "오늘 어땠나요?" : "이날은 어땠나요?"}</strong>
+            <button aria-expanded aria-label="체크인 접기" className="os-icon-btn" onClick={() => setIsOpen(false)} type="button"><ChevronUp aria-hidden size={18} /></button>
           </div>
           <ScaleInput ariaLabel="기분" labels={MOOD_FACES} onChange={(mood) => void persist({ ...draft, mood }, true)} value={draft.mood} />
         </>
+      ) : (
+        // 아직 기분이 없을 때는 한 줄: 얼굴을 누르면 바로 저장된다.
+        <div className="checkin-card__quick">
+          <strong>{date === formatDateKey(new Date()) ? "오늘 기분" : "이날 기분"}</strong>
+          <ScaleInput ariaLabel="기분" labels={MOOD_FACES} onChange={(mood) => void persist({ ...draft, mood }, true)} value={draft.mood} />
+        </div>
       )}
       {isOpen ? (
         <div className="checkin-card__body">

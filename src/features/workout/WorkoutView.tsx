@@ -147,8 +147,6 @@ export function WorkoutView() {
   return (
     <div className="life-page">
       <div className="os-page">
-        <WeekSummary sessions={sessions} setsBySession={setsBySession} />
-
         <div className="os-seg os-seg--wide" role="tablist" aria-label="운동 보기">
           {([["log", "기록"], ["routines", "루틴"], ["progress", "추이"]] as const).map(([key, label]) => (
             <button aria-selected={tab === key} className={tab === key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={key} onClick={() => setTab(key)} role="tab" type="button">{label}</button>
@@ -157,10 +155,11 @@ export function WorkoutView() {
 
         {tab === "log" ? (
           <>
+            <WeekSummary sessions={sessions} setsBySession={setsBySession} />
             <section className="os-card workout-start">
               <button className="workout-start__primary" onClick={() => startNew()} type="button">
                 <span className="workout-start__icon"><Plus aria-hidden size={18} /></span>
-                <span><strong>운동 시작</strong><small>종목·세트를 하나씩 추가하며 기록</small></span>
+                <strong>운동 시작</strong>
               </button>
               {templates.length || sessions[0] ? (
                 <div className="workout-start__quick" aria-label="빠른 시작">
@@ -252,7 +251,7 @@ function WeekSummary({ sessions, setsBySession }: { sessions: WorkoutSession[]; 
     <section className="os-card week-summary" aria-label="이번 주 운동 요약">
       <div className="os-card__head">
         <strong>이번 주</strong>
-        {streak > 0 ? <span className="os-badge">{streak}주 연속</span> : <span className="os-muted">이번 주 첫 운동을 기록해 보세요</span>}
+        {streak > 0 ? <span className="os-badge">{streak}주 연속</span> : null}
       </div>
       <div className="week-summary__days" aria-label="요일별 운동 여부">
         {days.map((date) => {
@@ -262,12 +261,12 @@ function WeekSummary({ sessions, setsBySession }: { sessions: WorkoutSession[]; 
           return <span className={className} key={date} title={`${date}${count ? ` · ${count}회` : ""}`}><i aria-hidden />{weekday}</span>;
         })}
       </div>
-      <div className="os-metrics">
+      {thisWeek.length ? <div className="os-metrics">
         <Metric label="횟수" value={`${thisWeek.length}`} unit="회" />
         <Metric label="시간" value={minutes >= 60 ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}` : `${minutes}`} unit={minutes >= 60 ? "" : "분"} />
         {everLifted ? <Metric label="볼륨" value={Math.round(volume).toLocaleString("ko-KR")} unit="kg" /> : null}
         {everDistance ? <Metric label="거리" value={distance.toFixed(1)} unit="km" /> : null}
-      </div>
+      </div> : null}
     </section>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { CalendarClock, Check, ChevronDown, ChevronUp, Flag, FolderKanban, ListChecks, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, ChevronUp, Flag, ListChecks, Plus, Repeat, Trash2 } from "lucide-react";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { confirmAction } from "@/lib/actionGuards";
@@ -108,7 +108,7 @@ export function PlanView() {
 
         {tab === "today" ? (
           <>
-            <TodayCard isLoading={isLoading} taskRowProps={taskRowProps} tasks={todayTasks} today={today} />
+            <TodayCard isLoading={isLoading} taskRowProps={taskRowProps} tasks={todayTasks} />
             {todayHabits.length > 0 ? (
               <section className="os-card">
                 <div className="os-card__head"><strong>오늘의 습관</strong><span className="os-muted">{todayHabits.filter((habit) => effectiveLogs.some((log) => log.habitId === habit.id && log.date === today)).length}/{todayHabits.length}</span></div>
@@ -282,34 +282,29 @@ function TaskRow({ mutations, onReschedule, onToggle, projects, subtasksByParent
   );
 }
 
-function TodayCard({ isLoading, taskRowProps, tasks, today }: { isLoading: boolean; taskRowProps: TaskRowProps; tasks: TaskItem[]; today: string }) {
+function TodayCard({ isLoading, taskRowProps, tasks }: { isLoading: boolean; taskRowProps: TaskRowProps; tasks: TaskItem[] }) {
   const [showDone, setShowDone] = useState(false);
   const open = tasks.filter((task) => task.status !== "done");
   const done = tasks.filter((task) => task.status === "done");
   const timed = open.filter((task) => task.startTime).sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
   const anytime = open.filter((task) => !task.startTime);
   const percent = tasks.length ? Math.round((done.length / tasks.length) * 100) : 0;
-  const day = new Date(`${today}T00:00:00`);
 
   return (
     <section className="os-card plan-today">
-      <div className="plan-today__head">
-        <div>
-          <strong>오늘</strong>
-          <span className="os-muted">{day.getMonth() + 1}월 {day.getDate()}일 {WEEKDAY_LABELS[day.getDay()]}요일</span>
-        </div>
-        {tasks.length ? (
+      {tasks.length ? (
+        <div className="plan-today__head">
+          <strong>{open.length ? `남은 일 ${open.length}개` : "모두 끝냈어요"}</strong>
           <span className="plan-ring" style={{ "--ring": `${percent * 3.6}deg` } as CSSProperties} aria-label={`${tasks.length}개 중 ${done.length}개 완료`}>
             <b>{done.length}<small>/{tasks.length}</small></b>
           </span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {isLoading && tasks.length === 0 ? <SkeletonRows count={3} /> : null}
       {!isLoading && tasks.length === 0 ? (
-        <div className="plan-empty"><strong>오늘은 비어 있어요</strong><span>위 입력창에 ‘3시 병원 !’처럼 적으면 시간·중요도까지 한 번에 들어가요.</span></div>
+        <div className="plan-empty"><strong>오늘 할 일이 없어요</strong></div>
       ) : null}
-      {!isLoading && tasks.length > 0 && open.length === 0 ? <div className="plan-empty plan-empty--done"><strong>오늘 할 일을 모두 끝냈어요 🎉</strong></div> : null}
-      {timed.length ? <><span className="os-subhead">시간 정해진 일</span><TaskList tasks={timed} {...taskRowProps} /></> : null}
+            {timed.length ? <><span className="os-subhead">시간 정해진 일</span><TaskList tasks={timed} {...taskRowProps} /></> : null}
       {anytime.length ? <>{timed.length ? <span className="os-subhead">언제든</span> : null}<TaskList tasks={anytime} {...taskRowProps} /></> : null}
       {done.length ? (
         <>
@@ -325,9 +320,8 @@ function TodayCard({ isLoading, taskRowProps, tasks, today }: { isLoading: boole
 
 function OverdueCard({ onReschedule, overdue, taskRowProps, today }: { onReschedule: (task: TaskItem, date: string) => Promise<void>; overdue: TaskItem[]; taskRowProps: TaskRowProps; today: string }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  // 최근에 밀린 것부터: 오래 방치된 항목이 화면을 덮지 않게 기본 3개만 보여준다.
+  // 밀린 일은 오늘 할 일을 가리지 않게 한 줄로 접어 두고, 펼치면 최근에 밀린 것부터 보여 준다.
   const sorted = [...overdue].sort((a, b) => (b.dueDate ?? b.scheduledDate).localeCompare(a.dueDate ?? a.scheduledDate));
-  const visible = isExpanded ? sorted : sorted.slice(0, 3);
   const moveAll = () => {
     if (overdue.length > 3 && !confirmAction(`밀린 할 일 ${overdue.length}개를 모두 오늘로 옮길까요?`)) return;
     void Promise.all(overdue.map((task) => onReschedule(task, today)));
@@ -335,15 +329,13 @@ function OverdueCard({ onReschedule, overdue, taskRowProps, today }: { onResched
   return (
     <section className="os-card os-card--quiet">
       <div className="os-card__head">
-        <strong>밀린 할 일 <span className="os-count">{overdue.length}</span></strong>
+        <button aria-expanded={isExpanded} className="plan-overdue__toggle" onClick={() => setIsExpanded((value) => !value)} type="button">
+          밀린 할 일 <span className="os-count">{overdue.length}</span>
+          {isExpanded ? <ChevronUp aria-hidden size={14} /> : <ChevronDown aria-hidden size={14} />}
+        </button>
         <button className="os-text-btn" onClick={moveAll} type="button">모두 오늘로</button>
       </div>
-      <TaskList tasks={visible} {...taskRowProps} />
-      {overdue.length > 3 ? (
-        <button className="os-more-btn" onClick={() => setIsExpanded((value) => !value)} type="button">
-          {isExpanded ? <>접기 <ChevronUp aria-hidden size={14} /></> : <>나머지 {overdue.length - 3}개 보기 <ChevronDown aria-hidden size={14} /></>}
-        </button>
-      ) : null}
+      {isExpanded ? <TaskList tasks={sorted} {...taskRowProps} /> : null}
     </section>
   );
 }
@@ -386,6 +378,7 @@ function ProjectBoard({ projects, rootTasks, setProjects, taskRowProps }: { proj
   const [name, setName] = useState("");
   const [area, setArea] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const create = async () => {
     if (!name.trim()) return;
@@ -394,6 +387,7 @@ function ProjectBoard({ projects, rootTasks, setProjects, taskRowProps }: { proj
       if (saved) setProjects((current) => [...current, saved]);
       setName("");
       setArea("");
+      setIsFormOpen(false);
     } catch (error) {
       showErrorToast(error, "프로젝트를 만들지 못했어요. DB 갱신(supabase/patch.sql)이 적용됐는지 확인해 주세요.");
     }
@@ -410,17 +404,18 @@ function ProjectBoard({ projects, rootTasks, setProjects, taskRowProps }: { proj
 
   const areas = [...new Set(projects.map((project) => project.area).filter((value): value is string => Boolean(value)))];
 
+  const showForm = isFormOpen || projects.length === 0;
+
   return (
     <div className="os-stack">
-      <section className="os-card">
+      {showForm ? <section className="os-card">
         <div className="os-form-grid">
           <label className="os-field"><span>새 프로젝트</span><input onChange={(event) => setName(event.target.value)} placeholder="예: 이직 준비, 마라톤 완주" value={name} /></label>
           <label className="os-field"><span>영역</span><input list="project-areas" onChange={(event) => setArea(event.target.value)} placeholder="커리어, 건강, 관계..." value={area} /></label>
         </div>
         <datalist id="project-areas">{areas.map((item) => <option key={item} value={item} />)}</datalist>
         <button className="os-btn os-btn--primary" disabled={!name.trim()} onClick={() => void create()} type="button"><Plus aria-hidden size={14} /> 프로젝트 만들기</button>
-      </section>
-      {projects.length === 0 ? <div className="os-empty"><FolderKanban aria-hidden size={22} /><p>프로젝트로 할 일을 묶으면 진행률과 남은 일이 한눈에 보여요.</p></div> : null}
+      </section> : <button className="os-add-row" onClick={() => setIsFormOpen(true)} type="button"><Plus aria-hidden size={14} /> 새 프로젝트</button>}
       {projects.map((project) => {
         const tasks = rootTasks.filter((task) => task.projectId === project.id);
         const done = tasks.filter((task) => task.status === "done").length;
@@ -478,6 +473,8 @@ function HabitBoard({ habitLogs, habits, setHabitLogs, setHabits, today }: { hab
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
   const [days, setDays] = useState<number[]>([]);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isManaging, setIsManaging] = useState(false);
   const week = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
 
   const create = async () => {
@@ -488,16 +485,18 @@ function HabitBoard({ habitLogs, habits, setHabitLogs, setHabits, today }: { hab
       setName("");
       setIcon("");
       setDays([]);
+      setIsFormOpen(false);
     } catch (error) {
       showErrorToast(error, "습관을 만들지 못했어요. DB 갱신(supabase/patch.sql)이 적용됐는지 확인해 주세요.");
     }
   };
 
   const active = habits.filter((habit) => !habit.isArchived);
+  const showForm = isFormOpen || active.length === 0;
 
   return (
     <div className="os-stack">
-      <section className="os-card">
+      {showForm ? <section className="os-card">
         <div className="os-form-grid">
           <label className="os-field"><span>새 습관</span><input onChange={(event) => setName(event.target.value)} placeholder="예: 물 2L, 영어 20분, 명상" value={name} /></label>
           <label className="os-field"><span>아이콘</span><input maxLength={2} onChange={(event) => setIcon(event.target.value)} placeholder="💧" value={icon} /></label>
@@ -507,14 +506,18 @@ function HabitBoard({ habitLogs, habits, setHabitLogs, setHabits, today }: { hab
           <span className="os-muted">{days.length ? `주 ${days.length}회` : "매일"}</span>
         </div>
         <button className="os-btn os-btn--primary" disabled={!name.trim()} onClick={() => void create()} type="button"><Repeat aria-hidden size={14} /> 습관 만들기</button>
-      </section>
-
-      <p className="os-hint">‘운동’, ‘러닝’, ‘독서’, ‘일기’처럼 기록과 이름이 겹치는 습관은 그 기록을 남기면 자동으로 체크돼요. 옅은 칸이 자동 달성이에요.</p>
-
-      {active.length === 0 ? <div className="os-empty"><Repeat aria-hidden size={22} /><p>작은 습관을 매일 체크하면 연속 기록과 달성률이 쌓여요.</p></div> : null}
+        {active.length === 0 ? <p className="os-hint">‘운동’, ‘독서’, ‘일기’처럼 기록과 겹치는 습관은 기록만 남겨도 자동으로 체크돼요.</p> : null}
+      </section> : null}
 
       {active.length > 0 ? (
         <section className="os-card">
+          <div className="os-card__head">
+            <strong>최근 7일</strong>
+            <span className="os-head-actions">
+              <button className="os-text-btn" onClick={() => setIsManaging((value) => !value)} type="button">{isManaging ? "완료" : "관리"}</button>
+              {!showForm ? <button className="os-text-btn" onClick={() => setIsFormOpen(true)} type="button">+ 새 습관</button> : null}
+            </span>
+          </div>
           <div className="habit-grid" role="table" aria-label="최근 7일 습관">
             <div className="habit-grid__row habit-grid__row--head" role="row">
               <span />
@@ -534,7 +537,7 @@ function HabitBoard({ habitLogs, habits, setHabitLogs, setHabits, today }: { hab
               </div>
             ))}
           </div>
-          <ul className="os-list os-list--tight">
+          {isManaging ? <ul className="os-list os-list--tight">
             {active.map((habit) => (
               <li className="habit-meta" key={habit.id}>
                 <span>{habit.name}</span>
@@ -542,7 +545,7 @@ function HabitBoard({ habitLogs, habits, setHabitLogs, setHabits, today }: { hab
                 <button className="os-btn os-btn--ghost" onClick={() => void habitTable.update({ ...habit, isArchived: true }).then((saved) => saved && setHabits((current) => current.map((item) => (item.id === saved.id ? saved : item))))} type="button">보관</button>
               </li>
             ))}
-          </ul>
+          </ul> : null}
         </section>
       ) : null}
     </div>

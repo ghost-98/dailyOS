@@ -6,7 +6,6 @@ import { useRecordsDataState } from "@/features/records/state/useRecordsDataStat
 import { confirmAction } from "@/lib/actionGuards";
 import { useRouter } from "next/navigation";
 import { QuickCapture } from "@/features/capture/QuickCapture";
-import { GettingStartedCard } from "@/features/onboarding/GettingStartedCard";
 import { buildNextRecurringTask } from "@/features/plan/planLogic";
 import { DailyCheckinCard } from "@/features/checkin/DailyCheckinCard";
 
@@ -105,7 +104,6 @@ function DayDataRouter({ initialDate, initialFocusId }: DayViewProps) {
         renderDayTop={(date) => (
           <div className="day-top-stack">
             <QuickCapture date={date} mutations={mutations} />
-            <GettingStartedCard />
             <DailyCheckinCard date={date} />
           </div>
         )}

@@ -299,7 +299,7 @@ span.os-chip { cursor: default; }
 .routine-card__items { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 
 /* ---------- 인사이트 ---------- */
-.insights-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.insights-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .insights-period .os-seg { flex: 1 1 280px; }
 .insights-period > .os-muted { font-variant-numeric: tabular-nums; }
 .rank-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -393,12 +393,17 @@ span.os-chip { cursor: default; }
 .quick-capture__dest { display: inline-flex; align-items: center; min-height: 30px; padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 680; }
 .os-auto-tag { margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--surface-strong); color: var(--muted); font-size: 10.5px; font-weight: 700; }
 .habit-cell--auto { border-color: var(--green); background: color-mix(in srgb, var(--green) 38%, transparent); }
-.mobile-top-bar__heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.mobile-top-bar__hint { color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 처음 사용 안내 */
-.getting-started__steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.getting-started__steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; }
-.getting-started__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--tone-violet-bg-strong); font-size: 16px; }
-.getting-started__steps strong { font-size: 14px; }
-.getting-started__steps p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; word-break: keep-all; }
+
+/* 단순화: 접힌 밀린 할 일, 카드 머리 버튼 묶음 */
+.plan-overdue__toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 760; cursor: pointer; }
+.os-head-actions { display: inline-flex; align-items: center; gap: 12px; }
+.os-add-row { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border: 1px dashed rgba(255,255,255,.14); border-radius: 14px; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.os-add-row:hover { color: var(--text); border-color: rgba(255,255,255,.24); }
+@media (min-width: 821px) { .os-add-row { border-color: var(--desktop-border); } }
+.insights-highlights .os-metrics + ul { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
+@media (min-width: 821px) { .insights-highlights .os-metrics + ul { border-top-color: var(--desktop-border); } }
+.checkin-card__quick { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.checkin-card__quick > strong { flex: none; font-size: 14.5px; }
+.checkin-card__quick > :last-child { flex: 1 1 auto; max-width: 260px; }
+.checkin-card__quick .os-scale__item { min-height: 38px; }
