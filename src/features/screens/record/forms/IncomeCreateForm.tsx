@@ -1,11 +1,11 @@
 "use client";
 
+import { showErrorToast } from "@/components/ui/Toast";
 import { useState } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { MobileSheetSubmitButton } from "@/components/ui/MobileSheetSubmitButton";
 import { formatFullDate } from "@/features/calendar/dateUtils";
 import { RecordCreateSheet } from "@/features/screens/record/components/RecordCreateSheet";
-import { confirmAction } from "@/lib/actionGuards";
 import type { IncomeCategory, IncomeRecord } from "@/types/domain";
 
 const INCOME_CATEGORIES: Array<{ label: string; value: IncomeCategory }> = [
@@ -36,7 +36,7 @@ export function IncomeCreateForm({ defaultDate, initialRecord, onBack, onDone, o
   const canSave = Boolean(title.trim() && Number(amount) > 0);
 
   const save = async () => {
-    if (!canSave || isSaving || !confirmAction(initialRecord ? "수입 수정을 저장할까요?" : "수입을 추가할까요?")) return;
+    if (!canSave || isSaving) return;
     setIsSaving(true);
     try {
       await onSave({
@@ -48,6 +48,8 @@ export function IncomeCreateForm({ defaultDate, initialRecord, onBack, onDone, o
         title: title.trim(),
       });
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }

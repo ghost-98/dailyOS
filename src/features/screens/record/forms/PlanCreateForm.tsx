@@ -1,5 +1,6 @@
 "use client";
 
+import { showErrorToast } from "@/components/ui/Toast";
 import { useState } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { MobileSheetSubmitButton } from "@/components/ui/MobileSheetSubmitButton";
@@ -83,6 +84,8 @@ export function PlanCreateForm({ defaultDate, initialEvent, initialTask, kind, o
         });
       }
       onDone();
+    } catch (error) {
+      showErrorToast(error);
     } finally {
       setIsSaving(false);
     }
