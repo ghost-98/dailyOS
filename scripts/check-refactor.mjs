@@ -44,11 +44,70 @@ assert.equal(people[0].expenseTotal, 32000);
 assert.equal(people[0].logs[0].id, log.id);
 assert.equal(people[0].items[0].focusId, 'activity-activity-1');
 
-const { RecordConversationPlaceholder } = load('src/features/screens/search/RecordConversationPlaceholder.tsx');
-const { renderToStaticMarkup } = require('react-dom/server');
-const html = renderToStaticMarkup(require('react').createElement(RecordConversationPlaceholder));
-assert.match(html, /현재 사용할 수 없습니다/);
-assert.match(html, /<textarea[^>]*disabled/);
-assert.match(html, /<button[^>]*disabled/);
-assert.doesNotMatch(html, /메모리 동기화|이어 물어보기|답변 근거/);
-console.log('PASS: keyword index, linked people records, empty data, inactive conversation UI');
+// 한 줄 입력 파서
+const { parseQuickCapture } = load('src/features/capture/parseQuickCapture.ts');
+const lunch = parseQuickCapture('점심 민수랑 김치찌개 12000원', '2026-12-24');
+assert.equal(lunch.kind, 'activity');
+assert.equal(lunch.amount, 12000);
+assert.ok(lunch.companions.includes('민수'));
+assert.equal(parseQuickCapture('내일 치과 가기', '2026-12-24').kind, 'task');
+assert.equal(parseQuickCapture('내일 치과 가기', '2026-12-24').date, '2026-12-25');
+assert.equal(parseQuickCapture('메모: 오늘은 조용했다', '2026-12-24').kind, 'log');
+assert.equal(parseQuickCapture('몸무게 70.5', '2026-12-24').kind, 'weight');
+
+// 반복 할 일
+const { buildNextRecurringTask, isHabitScheduled, habitStreak } = load('src/features/plan/planLogic.ts');
+const weekly = { id: 't1', title: '주간 정리', status: 'todo', scheduledDate: '2026-12-24', recurrence: 'weekly', deferredCount: 0, priority: 'normal' };
+assert.equal(buildNextRecurringTask(weekly).scheduledDate, '2026-12-31');
+assert.equal(buildNextRecurringTask({ ...weekly, recurrence: undefined }), undefined);
+const habit = { id: 'h1', name: '물 2L', scheduleDays: [1, 3, 5], isArchived: false };
+assert.equal(isHabitScheduled(habit, '2026-12-24'), false); // 목요일
+assert.equal(habitStreak(habit, [{ id: 'l1', habitId: 'h1', date: '2026-12-23' }, { id: 'l2', habitId: 'h1', date: '2026-12-21' }], '2026-12-24'), 2);
+
+// 운동 지표
+const { estimateOneRepMax, getWeekStart } = load('src/features/workout/workoutMetrics.ts');
+assert.equal(Math.round(estimateOneRepMax(100, 5)), 117);
+assert.equal(getWeekStart('2026-12-24'), '2026-12-21');
+
+// 인사이트: 취침→기상 수면 계산, 기간 요약
+const { buildDailyMetrics, summarizePeriod } = load('src/features/insights/dailyMetrics.ts');
+const empty = { events: [], tasks: [], activities: [], expenses: [], incomes: [], dailyLogs: [], lifePhotos: [], weights: [], workouts: [], checkins: [], habits: [], habitLogs: [] };
+const sleepSources = { ...empty,
+  activities: [
+    { id: 'a1', date: '2026-12-23', title: '취침', category: '취침', startTime: '23:30', isAllDay: false },
+    { id: 'a2', date: '2026-12-24', title: '기상', category: '기상', startTime: '07:00', isAllDay: false },
+  ],
+  checkins: [{ id: 'c1', date: '2026-12-24', mood: 4, tags: [] }],
+};
+const days = buildDailyMetrics(sleepSources, '2026-12-23', '2026-12-24');
+assert.equal(days.length, 2);
+assert.equal(days[1].sleepMinutes, 450);
+const summary = summarizePeriod(days);
+assert.equal(summary.avgSleepMinutes, 450);
+assert.equal(summary.avgMood, 4);
+
+// 기록 연결: 운동 문장 → 운동 세션, 습관 자동 달성
+const { routeCapture, buildWorkoutFromDraft, mergeHabitLogs, findHabitEvidence } = load('src/features/links/recordLinks.ts');
+const runText = '오후 6:30 러닝 40분 5km 기분 좋음';
+const run = parseQuickCapture(runText, '2026-12-24');
+assert.equal(run.distanceKm, 5);
+assert.equal(routeCapture(run, runText), 'workout');
+const runSession = buildWorkoutFromDraft(run, runText, 'w1');
+assert.equal(runSession.type, 'running');
+assert.equal(runSession.durationMinutes, 40);
+assert.equal(runSession.condition, 'good');
+const seongsu = parseQuickCapture('점심 성수에서 민지랑 김치찌개 12000원', '2026-12-24');
+assert.equal(seongsu.placeName, '성수');
+assert.equal(seongsu.startTime, '12:30');
+const ptText = '헬스 PT 50000원';
+assert.equal(routeCapture(parseQuickCapture(ptText, '2026-12-24'), ptText), 'activity'); // 돈 낸 운동은 지출 연결 위해 활동
+assert.equal(routeCapture(lunch, '점심 민수랑 김치찌개 12000원'), 'activity');
+const habitSources = { activities: [{ id: 'a', date: '2026-12-24', title: '독서 1시간', category: '독서' }], dailyLogs: [{ id: 'd', date: '2026-12-23', content: '메모' }], workouts: [runSession] };
+assert.equal(findHabitEvidence({ id: 'h', name: '🏃 운동하기', isArchived: false }, '2026-12-24', habitSources), '운동 기록');
+assert.equal(findHabitEvidence({ id: 'h', name: '러닝 30분', isArchived: false }, '2026-12-24', habitSources), '운동 기록');
+assert.ok(findHabitEvidence({ id: 'h', name: '📚 독서 30분', isArchived: false }, '2026-12-24', habitSources).includes('독서'));
+assert.equal(findHabitEvidence({ id: 'h', name: '일기 쓰기', isArchived: false }, '2026-12-23', habitSources), '하루 기록');
+assert.equal(findHabitEvidence({ id: 'h', name: '물 2L', isArchived: false }, '2026-12-24', habitSources), undefined);
+const merged = mergeHabitLogs([{ id: 'h1', name: '운동', isArchived: false }], [{ id: 'm', habitId: 'h1', date: '2026-12-24', value: 1 }], habitSources, ['2026-12-24', '2026-12-23']);
+assert.equal(merged.length, 1); // 직접 체크가 있으면 자동분을 겹쳐 만들지 않는다
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links');
