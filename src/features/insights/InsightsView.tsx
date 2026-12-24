@@ -47,6 +47,11 @@ export function InsightsView() {
   const { context, isLoading } = useInsightSources();
   const [periodKey, setPeriodKey] = useState<PeriodKey>("thisWeek");
   const [view, setView] = useState<"overview" | "review" | "ask">("overview");
+  // 검색 화면의 '물어보기' 링크(?view=ask)로 들어오면 대화부터 연다.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("view");
+    if (requested === "ask" || requested === "review") setView(requested);
+  }, []);
   const today = formatDateKey(new Date());
   const period = resolvePeriod(periodKey, today);
 

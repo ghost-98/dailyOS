@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, Banknote, Bed, CalendarCheck2, CalendarDays, Camera, HeartPulse, NotebookPen, Plus, Sunrise, X } from "lucide-react";
+import { Activity, Banknote, Bed, CalendarCheck2, CalendarDays, Camera, Dumbbell, HeartPulse, NotebookPen, Plus, Sunrise, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormField } from "@/components/ui/FormField";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { MOOD_FACES, ScaleInput } from "@/components/ui/ScaleInput";
-import { QUICK_DRAFT_KEY } from "@/features/capture/QuickCapture";
+import { QUICK_DRAFT_KEY, QuickCapture } from "@/features/capture/QuickCapture";
 import type { QuickCaptureDraft } from "@/features/capture/parseQuickCapture";
 import { MobileSheetSubmitButton } from "@/components/ui/MobileSheetSubmitButton";
 import type { CalendarEvent } from "@/features/calendar/data";
@@ -29,24 +29,30 @@ import { createLifeMediaUploadInput } from "@/features/records/media/photoMetada
 type CreateType = "activity" | "task" | "event" | "log" | "health" | "photo" | "income" | "bedtime" | "wake";
 type HealthMode = "weight" | "running";
 
-const CREATE_CHOICES: Array<{ icon: typeof Activity; key: CreateType; label: string }> = [
-  { icon: Activity, key: "activity", label: "활동" },
-  { icon: CalendarCheck2, key: "task", label: "할 일" },
-  { icon: CalendarDays, key: "event", label: "이벤트" },
-  { icon: Camera, key: "photo", label: "사진" },
-  { icon: NotebookPen, key: "log", label: "기록" },
-  { icon: HeartPulse, key: "health", label: "건강" },
-  { icon: Banknote, key: "income", label: "수입" },
-  { icon: Bed, key: "bedtime", label: "취침" },
-  { icon: Sunrise, key: "wake", label: "기상" },
-];
+type CreateChoice = { icon: typeof Activity; key: CreateType | "workout"; label: string };
 
-const createGroups: Array<{ label: string; types: CreateType[] }> = [
-  { label: "일정과 활동", types: ["event", "task", "activity"] },
-  { label: "메모와 사진", types: ["log", "photo"] },
-  { label: "건강과 수면", types: ["health", "bedtime", "wake"] },
-  { label: "가계부", types: ["income"] },
+/** 직접 고를 때의 묶음. 이름은 사용자가 떠올리는 말로 짓고, 운동은 운동 탭의 세션 기록으로 보낸다. */
+const CREATE_GROUPS: Array<{ label: string; choices: CreateChoice[] }> = [
+  { label: "하루", choices: [
+    { icon: Activity, key: "activity", label: "활동·지출" },
+    { icon: NotebookPen, key: "log", label: "일기" },
+    { icon: Camera, key: "photo", label: "사진" },
+  ] },
+  { label: "계획", choices: [
+    { icon: CalendarCheck2, key: "task", label: "할 일" },
+    { icon: CalendarDays, key: "event", label: "일정" },
+  ] },
+  { label: "몸", choices: [
+    { icon: Dumbbell, key: "workout", label: "운동" },
+    { icon: HeartPulse, key: "health", label: "체중" },
+    { icon: Bed, key: "bedtime", label: "취침" },
+    { icon: Sunrise, key: "wake", label: "기상" },
+  ] },
+  { label: "돈", choices: [
+    { icon: Banknote, key: "income", label: "수입" },
+  ] },
 ];
+const CREATE_TYPES: CreateType[] = ["activity", "task", "event", "log", "health", "photo", "income", "bedtime", "wake"];
 
 const BASE_ACTIVITY_CATEGORIES = ["생활", "이동", "업무", "공부", "만남", "운동", "식사", "소비", "수면", "독서", "영화", "기타"];
 
@@ -62,8 +68,6 @@ export function RecordCreateFlow() {
   const [step, setStep] = useState<"choose" | CreateType>(() => editType ?? createType ?? "choose");
   const [people, setPeople] = useState<PersonRecord[]>([]);
   const [message, setMessage] = useState("");
-  const [hour, setHour] = useState<number | null>(null);
-  useEffect(() => setHour(new Date().getHours()), []);
   // 한 줄 입력의 "자세히"에서 넘어온 초안. 한 번 읽고 비운다.
   const [quickDraft, setQuickDraft] = useState<QuickCaptureDraft | null>(null);
   useEffect(() => {
@@ -102,10 +106,10 @@ export function RecordCreateFlow() {
     router.push(returnTo && returnTo.startsWith("/m/") ? returnTo : `/m/day?date=${defaultDate}`);
   };
 
-  const renderChoice = ({ key, icon: Icon, label }: (typeof CREATE_CHOICES)[number]) => (
-    <button className="record-create-flow__choice" key={key} type="button" onClick={() => setStep(key)}>
-      <span className="record-create-flow__choice-icon"><Icon aria-hidden size={18} /></span>
-      <strong>{label}</strong>
+  const renderChoice = ({ key, icon: Icon, label }: CreateChoice) => (
+    <button className="record-hub__choice" key={key} type="button" onClick={() => (key === "workout" ? router.push("/m/other?view=workout&start=1") : setStep(key))}>
+      <Icon aria-hidden size={17} />
+      <span>{label}</span>
     </button>
   );
 
@@ -133,20 +137,15 @@ export function RecordCreateFlow() {
     <div className="life-page">
       <div className="life-axis-view">
         {step === "choose" ? (
-          <div className="record-create-flow">
-            <div className="record-create-flow__choices record-create-flow__choices--mobile">
-              {orderChoicesByTime(CREATE_CHOICES, hour).map(renderChoice)}
-            </div>
-            <div className="desktop-record-groups">
-              {createGroups.map(({ label, types }) => (
-                <section key={label}>
-                  <h2>{label}</h2>
-                  <div className="record-create-flow__choices">
-                    {CREATE_CHOICES.filter(({ key }) => types.includes(key)).map(renderChoice)}
-                  </div>
-                </section>
-              ))}
-            </div>
+          <div className="os-page record-hub">
+            <QuickCapture date={defaultDate} mutations={mutations} />
+            <p className="record-hub__lead">한 줄로 적으면 알아서 나눠 담아요. 직접 고르려면 아래에서.</p>
+            {CREATE_GROUPS.map(({ label, choices }) => (
+              <section className="record-hub__group" key={label} aria-label={label}>
+                <h2>{label}</h2>
+                <div className="record-hub__choices">{choices.map(renderChoice)}</div>
+              </section>
+            ))}
           </div>
         ) : null}
 
@@ -817,7 +816,7 @@ function EventTaskCreateFlow({
 }
 
 function parseCreateType(value: string | null): CreateType | null {
-  return CREATE_CHOICES.some((choice) => choice.key === value) ? value as CreateType : null;
+  return CREATE_TYPES.includes(value as CreateType) ? value as CreateType : null;
 }
 
 function toActivityPlace(activity: LifeActivityRecord | undefined, prefix: "place" | "startPlace" | "endPlace"): PlanPlace | undefined {
@@ -849,14 +848,3 @@ function quickDraftToActivity(draft: QuickCaptureDraft): Partial<LifeActivityRec
   };
 }
 
-/** 시간대에 맞는 기록을 앞으로: 아침엔 기상, 밤엔 취침·하루기록. */
-function orderChoicesByTime<T extends { key: CreateType }>(choices: T[], hour: number | null) {
-  if (hour === null) return choices;
-  const priority: CreateType[] = hour >= 5 && hour < 10 ? ["wake", "activity", "task"] : hour >= 21 || hour < 4 ? ["bedtime", "log", "activity"] : ["activity", "task", "photo"];
-  return [...choices].sort((a, b) => rank(priority, a.key) - rank(priority, b.key));
-}
-
-function rank(priority: CreateType[], key: CreateType) {
-  const index = priority.indexOf(key);
-  return index === -1 ? priority.length : index;
-}
