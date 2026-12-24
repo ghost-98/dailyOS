@@ -53,6 +53,7 @@ export async function replaceSessionSets(sessionId: string, sets: WorkoutSetReco
   const userId = await getCurrentUserId();
   if (!userId) return [];
   const { error: deleteError } = await supabase.from("workout_sets").delete().eq("session_id", sessionId).eq("user_id", userId);
+  workoutSetTable.invalidate();
   if (deleteError) throw deleteError;
   if (sets.length === 0) return [];
   const rows = sets.map((set, index) => ({
@@ -68,6 +69,7 @@ export async function replaceSessionSets(sessionId: string, sets: WorkoutSetReco
     is_warmup: set.isWarmup,
   }));
   const { error } = await supabase.from("workout_sets").insert(rows);
+  workoutSetTable.invalidate();
   if (error) throw error;
   return workoutSetTable.list({ session_id: sessionId });
 }

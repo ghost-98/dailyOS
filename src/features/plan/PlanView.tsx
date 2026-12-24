@@ -20,9 +20,10 @@ type Mutations = ReturnType<typeof useRecordsDataState>["mutations"];
 
 export function PlanView() {
   const { data, isLoading, mutations } = useRecordsDataState();
-  const [projects, setProjects] = useState<ProjectRecord[]>([]);
-  const [habits, setHabits] = useState<HabitRecord[]>([]);
-  const [habitLogs, setHabitLogs] = useState<HabitLogRecord[]>([]);
+  // 캐시에 있으면 첫 그림부터 채워서 탭 이동 때 빈 화면이 번쩍이지 않게 한다.
+  const [projects, setProjects] = useState<ProjectRecord[]>(() => projectTable.peek() ?? []);
+  const [habits, setHabits] = useState<HabitRecord[]>(() => habitTable.peek() ?? []);
+  const [habitLogs, setHabitLogs] = useState<HabitLogRecord[]>(() => habitLogTable.peek() ?? []);
   const [tab, setTab] = useState<Tab>("today");
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const today = formatDateKey(new Date());

@@ -6,13 +6,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type UseAsyncDataOptions<T> = {
   deps: DependencyList;
   initialData: T;
+  /** initialData가 이미 쓸 만한 값(캐시)이면 true: 첫 불러오기 동안 로딩 표시를 하지 않는다. */
+  initialDataIsFresh?: boolean;
   load: () => Promise<T>;
   onError?: (error: unknown) => void;
 };
 
-export function useAsyncData<T>({ deps, initialData, load, onError }: UseAsyncDataOptions<T>) {
+export function useAsyncData<T>({ deps, initialData, initialDataIsFresh = false, load, onError }: UseAsyncDataOptions<T>) {
   const [data, setData] = useState<T>(initialData);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialDataIsFresh);
+  const silentFirstLoadRef = useRef(initialDataIsFresh);
   const initialDataRef = useRef(initialData);
   const loadRef = useRef(load);
   const onErrorRef = useRef(onError);
@@ -34,7 +37,8 @@ export function useAsyncData<T>({ deps, initialData, load, onError }: UseAsyncDa
   const reload = useCallback(async () => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    setIsLoading(true);
+    if (silentFirstLoadRef.current) silentFirstLoadRef.current = false;
+    else setIsLoading(true);
 
     try {
       const nextData = await loadRef.current();
