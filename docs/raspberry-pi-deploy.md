@@ -44,9 +44,10 @@ NAVER_MAPS_API_KEY_ID=
 NAVER_MAPS_API_KEY=
 NAVER_SEARCH_CLIENT_ID=
 NAVER_SEARCH_CLIENT_SECRET=
+ANTHROPIC_API_KEY=
 ```
 
-기록 대화는 UI만 남아 있으므로 모델 서버와 임베딩 설치가 필요하지 않다.
+AI 기능은 Claude API를 호출하므로 로컬 모델 서버나 임베딩 설치가 필요하지 않다. `ANTHROPIC_API_KEY`를 비워 두면 AI 버튼만 안내 메시지를 보여 준다.
 이전에 설치한 모델 환경은 [로컬 모델 제거 절차](remove-local-models.md)에 따라 정리한다.
 
 ## 3. 빌드와 실행
