@@ -4,6 +4,7 @@
  * 원칙: 원천 데이터는 하나만 저장하고, 다른 시스템은 그 원천을 "읽어서" 연결한다.
  * - 한 줄 입력의 운동 문장 → 운동 세션 하나로 저장 (운동 탭·하루 타임라인·인사이트가 같은 세션을 읽는다)
  * - 습관 달성 → 직접 체크한 기록 + 이름이 맞는 활동·운동·하루기록에서 자동으로 계산 (별도 복사본을 만들지 않는다)
+ * - 운동 기록 → 운동 세션 + 카테고리가 '운동'인 활동. 활동은 그대로 두고 운동 화면·인사이트가 함께 읽는다.
  */
 import type { QuickCaptureDraft } from "@/features/capture/parseQuickCapture";
 import type { DailyLogRecord, HabitLogRecord, HabitRecord, LifeActivityRecord, WorkoutSession, WorkoutType } from "@/types/domain";
@@ -23,6 +24,47 @@ export function detectWorkoutType(text: string): WorkoutType | undefined {
   return WORKOUT_TYPE_RULES.find((rule) => rule.pattern.test(text))?.type;
 }
 
+/** 운동 기록으로 함께 읽을 활동인지: 카테고리가 '운동'이거나, 카테고리 없이 제목이 운동 종목이면 운동이다. */
+export function isWorkoutActivity(activity: LifeActivityRecord) {
+  if (activity.category) return activity.category === "운동";
+  return Boolean(detectWorkoutType(activity.title));
+}
+
+/** 운동 화면에서 쓰는 한 줄. 활동에서 온 항목은 sourceActivityId로 원본 활동을 가리킨다. */
+export type WorkoutLogEntry = WorkoutSession & { sourceActivityId?: string };
+
+function minutesBetween(start?: string, end?: string) {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const diff = eh * 60 + em - (sh * 60 + sm);
+  return diff > 0 ? diff : diff < 0 ? diff + 24 * 60 : 0;
+}
+
+export function activityToWorkoutEntry(activity: LifeActivityRecord): WorkoutLogEntry {
+  const minutes = minutesBetween(activity.startTime, activity.endTime);
+  const type = detectWorkoutType(`${activity.title} ${activity.memo ?? ""}`) ?? "etc";
+  return {
+    id: `activity:${activity.id}`,
+    sourceActivityId: activity.id,
+    date: activity.date,
+    type,
+    condition: activity.mood ? (activity.mood >= 4 ? "good" : activity.mood <= 2 ? "low" : "normal") : "normal",
+    startTime: activity.startTime,
+    endTime: activity.endTime,
+    isAllDay: activity.isAllDay,
+    durationMinutes: minutes,
+    title: activity.title && activity.title !== activity.category ? activity.title : undefined,
+    memo: activity.memo,
+  };
+}
+
+/** 운동 세션과 운동 활동을 한 목록으로, 최근 것부터. 타임라인에는 쓰지 않는다(활동은 이미 타임라인에 있다). */
+export function buildWorkoutLog(workouts: WorkoutSession[], activities: LifeActivityRecord[]): WorkoutLogEntry[] {
+  return [...workouts, ...activities.filter(isWorkoutActivity).map(activityToWorkoutEntry)]
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.startTime ?? "").localeCompare(a.startTime ?? ""));
+}
+
 /** 한 줄 입력이 실제로 어느 시스템에 저장될지. 저장 전 미리보기와 저장 로직이 같은 판단을 쓴다. */
 export type CaptureRoute = "activity" | "workout" | "task" | "log" | "weight" | "income";
 
@@ -38,6 +80,7 @@ export function routeDestinations(route: CaptureRoute, draft: QuickCaptureDraft)
   const places: string[] = [];
   if (route === "workout") places.push("운동", "타임라인");
   if (route === "activity") places.push("타임라인");
+  if (route === "activity" && draft.category === "운동") places.push("운동");
   if (route === "task") places.push("계획");
   if (route === "log") places.push("하루 기록");
   if (route === "weight") places.push("체중");

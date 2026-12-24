@@ -87,7 +87,7 @@ assert.equal(summary.avgSleepMinutes, 450);
 assert.equal(summary.avgMood, 4);
 
 // 기록 연결: 운동 문장 → 운동 세션, 습관 자동 달성
-const { routeCapture, buildWorkoutFromDraft, mergeHabitLogs, findHabitEvidence } = load('src/features/links/recordLinks.ts');
+const { routeCapture, buildWorkoutFromDraft, mergeHabitLogs, findHabitEvidence, buildWorkoutLog, isWorkoutActivity } = load('src/features/links/recordLinks.ts');
 const runText = '오후 6:30 러닝 40분 5km 기분 좋음';
 const run = parseQuickCapture(runText, '2026-12-24');
 assert.equal(run.distanceKm, 5);
@@ -110,4 +110,16 @@ assert.equal(findHabitEvidence({ id: 'h', name: '일기 쓰기', isArchived: fal
 assert.equal(findHabitEvidence({ id: 'h', name: '물 2L', isArchived: false }, '2026-12-24', habitSources), undefined);
 const merged = mergeHabitLogs([{ id: 'h1', name: '운동', isArchived: false }], [{ id: 'm', habitId: 'h1', date: '2026-12-24', value: 1 }], habitSources, ['2026-12-24', '2026-12-23']);
 assert.equal(merged.length, 1); // 직접 체크가 있으면 자동분을 겹쳐 만들지 않는다
+// 운동 기록 = 운동 세션 + '운동' 카테고리 활동
+assert.equal(isWorkoutActivity({ id: 'a', date: '2026-12-01', title: '테니스', category: '운동' }), true);
+assert.equal(isWorkoutActivity({ id: 'b', date: '2026-12-01', title: '러닝 크루', category: '만남' }), false);
+assert.equal(isWorkoutActivity({ id: 'c', date: '2026-12-01', title: '한강 러닝' }), true);
+const workoutLog = buildWorkoutLog(
+  [{ id: 's1', date: '2026-12-02', type: 'running', condition: 'normal', durationMinutes: 30 }],
+  [{ id: 'a1', date: '2026-12-03', title: '테니스', category: '운동', startTime: '19:00', endTime: '20:30' }, { id: 'a2', date: '2026-12-03', title: '점심', category: '식사' }],
+);
+assert.equal(workoutLog.length, 2);
+assert.equal(workoutLog[0].sourceActivityId, 'a1');
+assert.equal(workoutLog[0].durationMinutes, 90);
+assert.equal(workoutLog[0].type, 'sports');
 console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links');

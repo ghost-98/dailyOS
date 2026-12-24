@@ -6,7 +6,7 @@ import { workoutSetTable } from "@/features/data/workouts/api";
 import { useCheckins } from "@/features/checkin/useCheckins";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import type { ToolContext } from "@/features/insights/aiClient";
-import { dateRange, mergeHabitLogs } from "@/features/links/recordLinks";
+import { buildWorkoutLog, dateRange, mergeHabitLogs } from "@/features/links/recordLinks";
 import { formatDateKey } from "@/features/calendar/dateUtils";
 import type { HabitLogRecord, HabitRecord, WorkoutSetRecord } from "@/types/domain";
 
@@ -14,9 +14,9 @@ import type { HabitLogRecord, HabitRecord, WorkoutSetRecord } from "@/types/doma
 export function useInsightSources() {
   const { data, isLoading } = useRecordsDataState();
   const { checkins, isLoading: isCheckinLoading } = useCheckins();
-  const [habits, setHabits] = useState<HabitRecord[]>([]);
-  const [habitLogs, setHabitLogs] = useState<HabitLogRecord[]>([]);
-  const [workoutSets, setWorkoutSets] = useState<WorkoutSetRecord[]>([]);
+  const [habits, setHabits] = useState<HabitRecord[]>(() => habitTable.peek() ?? []);
+  const [habitLogs, setHabitLogs] = useState<HabitLogRecord[]>(() => habitLogTable.peek() ?? []);
+  const [workoutSets, setWorkoutSets] = useState<WorkoutSetRecord[]>(() => workoutSetTable.peek() ?? []);
 
   useEffect(() => {
     let alive = true;
@@ -36,6 +36,8 @@ export function useInsightSources() {
     () => mergeHabitLogs(habits, habitLogs, { activities: data.activities, dailyLogs: data.dailyLogs, workouts: data.workouts }, dateRange(formatDateKey(new Date()), 400)),
     [data.activities, data.dailyLogs, data.workouts, habitLogs, habits],
   );
-  const context = useMemo<ToolContext>(() => ({ ...data, checkins, habits, habitLogs: effectiveHabitLogs, workoutSets }), [checkins, data, effectiveHabitLogs, habits, workoutSets]);
+  // 운동은 세션 + '운동' 카테고리 활동을 함께 센다(운동 화면과 같은 기준).
+  const workoutLog = useMemo(() => buildWorkoutLog(data.workouts, data.activities), [data.activities, data.workouts]);
+  const context = useMemo<ToolContext>(() => ({ ...data, workouts: workoutLog, checkins, habits, habitLogs: effectiveHabitLogs, workoutSets }), [checkins, data, effectiveHabitLogs, habits, workoutLog, workoutSets]);
   return { context, isLoading: isLoading || isCheckinLoading };
 }

@@ -68,7 +68,9 @@ export function runTool(name: string, rawInput: unknown, context: ToolContext): 
     const hasRange = typeof input.start_date === "string" || typeof input.end_date === "string";
     const { start, end } = hasRange ? clampRange(input) : { start: "0000-01-01", end: "9999-12-31" };
     const terms = query.split(/\s+/).filter(Boolean);
-    const items = buildRecordSearchItems(context.events, context.tasks, context.activities, context.expenses, context.incomes, context.dailyLogs, context.lifePhotos, context.weights, context.workouts);
+    const items = buildRecordSearchItems(context.events, context.tasks, context.activities, context.expenses, context.incomes, context.dailyLogs, context.lifePhotos, context.weights,
+      // 활동에서 온 운동은 activities로 이미 검색되므로 중복을 뺀다.
+      context.workouts.filter((item) => !(item as { sourceActivityId?: string }).sourceActivityId));
     const hits = items
       .filter((item) => inRange(item.date, start, end))
       .filter((item) => {
