@@ -10,12 +10,12 @@ import { confirmAction } from "@/lib/actionGuards";
 import { formatDateKey, getRoundedCurrentTime } from "@/features/calendar/dateUtils";
 import { replaceSessionSets, workoutSetTable, workoutTemplateTable } from "@/features/data/workouts/api";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
-import { WORKOUT_TYPE_LABELS, isDistanceType } from "@/features/workout/workoutLabels";
+import { WORKOUT_TYPE_LABELS, isDistanceType, workoutKind } from "@/features/workout/workoutLabels";
 import { buildWorkoutLog } from "@/features/links/recordLinks";
 import { useRouter } from "next/navigation";
 import { addDays, buildExerciseHistory, findPersonalRecords, formatPace, getWeekStart, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
 import { WorkoutSessionEditor, newSet, tempId, type SessionDraft } from "@/features/workout/WorkoutSessionEditor";
-import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord } from "@/types/domain";
+import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
 
 
 export function WorkoutView() {
@@ -52,6 +52,8 @@ export function WorkoutView() {
   // 운동 세션 + 카테고리가 '운동'인 활동을 한 목록으로 본다(활동은 원본 그대로, 여기서 읽기만 한다).
   const sessions = useMemo(() => buildWorkoutLog(data.workouts, data.activities), [data.activities, data.workouts]);
   const latestSession = useMemo(() => sessions.find((session) => !session.sourceActivityId), [sessions]);
+  const latestKindRef = useRef<WorkoutType | undefined>(undefined);
+  latestKindRef.current = latestSession ? workoutKind(latestSession.type) : undefined;
   const setsBySession = useMemo(() => {
     const map = new Map<string, WorkoutSetRecord[]>();
     for (const set of sets) map.set(set.sessionId, [...(map.get(set.sessionId) ?? []), set]);
@@ -74,7 +76,8 @@ export function WorkoutView() {
     const session: WorkoutSession = {
       id,
       date: formatDateKey(new Date()),
-      type: template?.workoutType ?? "weight",
+      // 루틴이 없으면 가장 최근에 한 운동 종류로 시작한다(처음이면 러닝).
+      type: template?.workoutType ?? (latestKindRef.current ?? "running"),
       condition: "normal",
       startTime: getRoundedCurrentTime(),
       isAllDay: false,

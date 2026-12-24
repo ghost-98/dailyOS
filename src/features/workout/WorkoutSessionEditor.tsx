@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Copy, Plus, Save, Trash2 } from "lucide-react";
 import { ScaleInput } from "@/components/ui/ScaleInput";
-import { WORKOUT_TYPE_LABELS, WORKOUT_TYPES, isDistanceType, isStrengthType } from "@/features/workout/workoutLabels";
+import { WORKOUT_KINDS, WORKOUT_TYPE_LABELS, isDistanceType, workoutKind, type WorkoutKind } from "@/features/workout/workoutLabels";
+import { detectWorkoutType } from "@/features/links/recordLinks";
 import { estimateOneRepMax, formatPace, sessionVolume } from "@/features/workout/workoutMetrics";
 import type { WorkoutCondition, WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord } from "@/types/domain";
 
@@ -32,8 +33,14 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
   const [newExercise, setNewExercise] = useState("");
   // 자주 안 쓰는 항목은 접어 둔다. 이미 값이 있으면 펼친 채로 시작한다.
   const [showMore, setShowMore] = useState(() => Boolean(draft.session.title || draft.session.avgHeartRate || draft.session.calories || draft.session.rpe || draft.session.memo || draft.session.condition !== "normal"));
-  const isStrength = isStrengthType(session.type);
-  const isDistance = isDistanceType(session.type);
+  const kind = workoutKind(session.type);
+  const isStrength = kind === "weight" || kind === "bodyweight";
+  // 기타 중에서도 예전 거리 유형(자전거·수영·등산)이나 거리가 이미 있으면 거리 칸을 보여 준다.
+  const isDistance = kind === "running" || (kind === "etc" && (isDistanceType(session.type) || Boolean(session.distanceKm)));
+  const chooseKind = (next: WorkoutKind) => {
+    if (next === kind) return;
+    patchSession({ type: next });
+  };
 
   const groups = useMemo(() => {
     const order: string[] = [];
@@ -70,7 +77,10 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
 
   const submit = () => {
     const cleanSets = sets.filter((set) => set.exerciseName.trim() && (set.reps || set.weightKg || set.durationSeconds || set.distanceKm));
-    onSave({ session: { ...session, durationMinutes: Math.max(durationMinutes, 1) }, sets: cleanSets });
+    // 기타는 적은 이름으로 세부 유형(자전거·수영·테니스 등)을 추정해 둔다. 화면에서는 계속 '기타'로 묶인다.
+    const detected = kind === "etc" && session.type === "etc" && session.title ? detectWorkoutType(session.title) : undefined;
+    const type = detected && workoutKind(detected) === "etc" ? detected : session.type;
+    onSave({ session: { ...session, type, durationMinutes: Math.max(durationMinutes, 1) }, sets: cleanSets });
   };
 
   return (
@@ -84,11 +94,14 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
       </div>
 
       <section className="os-card">
-        <div className="os-chip-row" role="radiogroup" aria-label="운동 유형">
-          {WORKOUT_TYPES.map((type) => (
-            <button aria-checked={session.type === type} className={session.type === type ? "os-chip os-chip--active" : "os-chip"} key={type} onClick={() => patchSession({ type })} role="radio" type="button">{type === "etc" ? "기타" : WORKOUT_TYPE_LABELS[type]}</button>
+        <div className="os-seg" role="radiogroup" aria-label="운동 종류">
+          {WORKOUT_KINDS.map((item) => (
+            <button aria-checked={kind === item.key} className={kind === item.key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={item.key} onClick={() => chooseKind(item.key)} role="radio" type="button">{item.label}</button>
           ))}
         </div>
+        {kind === "etc" ? (
+          <label className="os-field"><span>무엇을 했나요</span><input onChange={(event) => patchSession({ title: event.target.value })} placeholder="예: 테니스, 요가, 등산, 자전거" value={session.title ?? ""} /></label>
+        ) : null}
         <div className="os-form-grid">
           <label className="os-field"><span>날짜</span><input onChange={(event) => patchSession({ date: event.target.value })} type="date" value={session.date} /></label>
           <label className="os-field"><span>시작</span><input onChange={(event) => patchSession({ startTime: event.target.value || undefined, isAllDay: !event.target.value })} type="time" value={session.startTime ?? ""} /></label>
@@ -97,11 +110,11 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
         </div>
         {isDistance && formatPace(session) ? <p className="os-muted">평균 페이스 {formatPace(session)}</p> : null}
         <button aria-expanded={showMore} className="os-more-btn os-more-btn--plain" onClick={() => setShowMore((value) => !value)} type="button">
-          {showMore ? "간단히" : "이름·컨디션·강도·메모 더 남기기"}
+          {showMore ? "간단히" : kind === "etc" ? "컨디션·강도·메모 더 남기기" : "이름·컨디션·강도·메모 더 남기기"}
         </button>
         {showMore ? <>
         <div className="os-form-grid">
-          <label className="os-field"><span>이름</span><input onChange={(event) => patchSession({ title: event.target.value })} placeholder={`예: ${isStrength ? "하체 데이" : "한강 러닝"}`} value={session.title ?? ""} /></label>
+          {kind !== "etc" ? <label className="os-field"><span>이름</span><input onChange={(event) => patchSession({ title: event.target.value })} placeholder={`예: ${isStrength ? "하체 데이" : "한강 러닝"}`} value={session.title ?? ""} /></label> : null}
           <label className="os-field"><span>평균 심박</span><input inputMode="numeric" onChange={(event) => patchSession({ avgHeartRate: event.target.value ? Number(event.target.value) : undefined })} type="number" value={session.avgHeartRate ?? ""} /></label>
           <label className="os-field"><span>칼로리</span><input inputMode="numeric" onChange={(event) => patchSession({ calories: event.target.value ? Number(event.target.value) : undefined })} type="number" value={session.calories ?? ""} /></label>
         </div>
@@ -123,20 +136,20 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
         <section className="os-card">
           <div className="os-card__head">
             <strong>종목과 세트</strong>
-            <span className="os-muted">볼륨 {sessionVolume(sets).toLocaleString("ko-KR")}kg</span>
+            <span className="os-muted">{kind === "bodyweight" ? `총 ${sets.filter((set) => !set.isWarmup).reduce((sum, set) => sum + (set.reps ?? 0), 0)}회` : `볼륨 ${sessionVolume(sets).toLocaleString("ko-KR")}kg`}</span>
           </div>
           {groups.map((group) => (
             <div className="workout-exercise" key={group.name}>
               <div className="workout-exercise__head">
                 <strong>{group.name}</strong>
-                <span className="os-muted">{bestLabel(group.sets)}</span>
+                <span className="os-muted">{kind === "bodyweight" ? "" : bestLabel(group.sets)}</span>
               </div>
-              <div className="workout-set-table" role="table" aria-label={`${group.name} 세트`}>
-                <div className="workout-set-row workout-set-row--head" role="row"><span>세트</span><span>kg</span><span>회</span><span /></div>
+              <div className={kind === "bodyweight" ? "workout-set-table workout-set-table--reps" : "workout-set-table"} role="table" aria-label={`${group.name} 세트`}>
+                <div className="workout-set-row workout-set-row--head" role="row"><span>세트</span>{kind === "bodyweight" ? null : <span>kg</span>}<span>회</span><span /></div>
                 {group.sets.map((set, index) => (
                   <div className={set.isWarmup ? "workout-set-row workout-set-row--warmup" : "workout-set-row"} key={set.id} role="row">
                     <span>{index + 1}</span>
-                    <input aria-label="무게" inputMode="decimal" onChange={(event) => patchSet(set.id, { weightKg: event.target.value ? Number(event.target.value) : undefined })} step="0.5" type="number" value={set.weightKg ?? ""} />
+                    {kind === "bodyweight" ? null : <input aria-label="무게" inputMode="decimal" onChange={(event) => patchSet(set.id, { weightKg: event.target.value ? Number(event.target.value) : undefined })} step="0.5" type="number" value={set.weightKg ?? ""} />}
                     <input aria-label="횟수" inputMode="numeric" onChange={(event) => patchSet(set.id, { reps: event.target.value ? Number(event.target.value) : undefined })} type="number" value={set.reps ?? ""} />
                     <button aria-label="세트 삭제" className="os-icon-btn" onClick={() => removeSet(set.id)} type="button"><Trash2 aria-hidden size={14} /></button>
                   </div>
@@ -151,7 +164,7 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
               list="workout-exercise-names"
               onChange={(event) => setNewExercise(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); addExercise(newExercise); } }}
-              placeholder="종목 이름 (예: 스쿼트)"
+              placeholder={kind === "bodyweight" ? "종목 이름 (예: 푸시업, 풀업)" : "종목 이름 (예: 스쿼트)"}
               value={newExercise}
             />
             <datalist id="workout-exercise-names">{exerciseNames.map((name) => <option key={name} value={name} />)}</datalist>
