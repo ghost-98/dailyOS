@@ -9,7 +9,6 @@ const themeKey = "dailyos-web-theme";
 export const desktopPages = [
   { key: "day", href: "/m/day", label: "하루" },
   { key: "plan", href: "/m/plan", label: "계획" },
-  { key: "workout", href: "/m/workout", label: "운동" },
   { key: "insights", href: "/m/insights", label: "인사이트" },
   { key: "search", href: "/m/search", label: "기록 찾기" },
   { key: "other", href: "/m/other", label: "보관함" },

@@ -116,7 +116,7 @@ async function saveDraft(draft: QuickCaptureDraft, rawText: string, mutations: M
     showToast({
       message: `${label} ${session.durationMinutes}분${session.distanceKm ? ` · ${session.distanceKm}km` : ""} 기록을 운동 탭과 타임라인에 남겼어요.`,
       actionLabel: "운동 탭",
-      onAction: () => navigate("/m/workout"),
+      onAction: () => navigate("/m/other?view=workout"),
     });
     return saved;
   }

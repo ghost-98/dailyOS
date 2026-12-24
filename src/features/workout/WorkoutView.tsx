@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { ChevronRight, Dumbbell, Play, Plus, Repeat, Trash2, Trophy } from "lucide-react";
 import { Metric } from "@/components/ui/Metric";
 import { MiniChart } from "@/components/ui/MiniChart";
@@ -11,17 +11,20 @@ import { formatDateKey, getRoundedCurrentTime } from "@/features/calendar/dateUt
 import { replaceSessionSets, workoutSetTable, workoutTemplateTable } from "@/features/data/workouts/api";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { WORKOUT_TYPE_LABELS, isDistanceType } from "@/features/workout/workoutLabels";
+import { buildWorkoutLog } from "@/features/links/recordLinks";
+import { useRouter } from "next/navigation";
 import { addDays, buildExerciseHistory, findPersonalRecords, formatPace, getWeekStart, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
 import { WorkoutSessionEditor, newSet, tempId, type SessionDraft } from "@/features/workout/WorkoutSessionEditor";
 import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord } from "@/types/domain";
 
-type Tab = "log" | "routines" | "progress";
 
 export function WorkoutView() {
   const { data, isLoading, mutations } = useRecordsDataState();
-  const [sets, setSets] = useState<WorkoutSetRecord[]>([]);
-  const [templates, setTemplates] = useState<WorkoutTemplateRecord[]>([]);
-  const [tab, setTab] = useState<Tab>("log");
+  const [sets, setSets] = useState<WorkoutSetRecord[]>(() => workoutSetTable.peek() ?? []);
+  const [templates, setTemplates] = useState<WorkoutTemplateRecord[]>(() => workoutTemplateTable.peek() ?? []);
+  const router = useRouter();
+  const [showRoutines, setShowRoutines] = useState(false);
+  const [showProgress, setShowProgress] = useState(false);
   const [editing, setEditing] = useState<SessionDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -37,7 +40,18 @@ export function WorkoutView() {
 
   useEffect(() => { void loadExtras(); }, [loadExtras]);
 
-  const sessions = useMemo(() => [...data.workouts].sort((a, b) => b.date.localeCompare(a.date) || (b.startTime ?? "").localeCompare(a.startTime ?? "")), [data.workouts]);
+  // 새 기록(+)에서 "운동"을 고르면 ?start=1로 들어와 바로 세션 기록을 연다.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("start") !== "1") return;
+    url.searchParams.delete("start");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    startNewRef.current();
+  }, []);
+
+  // 운동 세션 + 카테고리가 '운동'인 활동을 한 목록으로 본다(활동은 원본 그대로, 여기서 읽기만 한다).
+  const sessions = useMemo(() => buildWorkoutLog(data.workouts, data.activities), [data.activities, data.workouts]);
+  const latestSession = useMemo(() => sessions.find((session) => !session.sourceActivityId), [sessions]);
   const setsBySession = useMemo(() => {
     const map = new Map<string, WorkoutSetRecord[]>();
     for (const set of sets) map.set(set.sessionId, [...(map.get(set.sessionId) ?? []), set]);
@@ -72,6 +86,8 @@ export function WorkoutView() {
     const seeded = (template?.items ?? []).flatMap((item) => Array.from({ length: Math.max(item.sets, 1) }, () => ({ ...newSet(id, item.exerciseName), reps: item.reps, weightKg: item.weightKg })));
     setEditing({ session, sets: seeded });
   };
+  const startNewRef = useRef(startNew);
+  startNewRef.current = startNew;
 
   const repeatSession = (source: WorkoutSession) => {
     const id = `workout-${Date.now()}`;
@@ -147,26 +163,18 @@ export function WorkoutView() {
   return (
     <div className="life-page">
       <div className="os-page">
-        <div className="os-seg os-seg--wide" role="tablist" aria-label="운동 보기">
-          {([["log", "기록"], ["routines", "루틴"], ["progress", "추이"]] as const).map(([key, label]) => (
-            <button aria-selected={tab === key} className={tab === key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={key} onClick={() => setTab(key)} role="tab" type="button">{label}</button>
-          ))}
-        </div>
-
-        {tab === "log" ? (
-          <>
             <WeekSummary sessions={sessions} setsBySession={setsBySession} />
             <section className="os-card workout-start">
               <button className="workout-start__primary" onClick={() => startNew()} type="button">
                 <span className="workout-start__icon"><Plus aria-hidden size={18} /></span>
-                <strong>운동 시작</strong>
+                <strong>운동 기록하기</strong>
               </button>
-              {templates.length || sessions[0] ? (
+              {templates.length || latestSession ? (
                 <div className="workout-start__quick" aria-label="빠른 시작">
-                  {sessions[0] ? (
-                    <button className="workout-start__chip" onClick={() => repeatSession(sessions[0])} type="button">
+                  {latestSession ? (
+                    <button className="workout-start__chip" onClick={() => repeatSession(latestSession)} type="button">
                       <Repeat aria-hidden size={14} />
-                      <span><b>지난 운동 반복</b><small>{sessions[0].title || WORKOUT_TYPE_LABELS[sessions[0].type]} · {Number(sessions[0].date.slice(5, 7))}/{Number(sessions[0].date.slice(8))}</small></span>
+                      <span><b>지난 운동 반복</b><small>{latestSession.title || WORKOUT_TYPE_LABELS[latestSession.type]} · {Number(latestSession.date.slice(5, 7))}/{Number(latestSession.date.slice(8))}</small></span>
                     </button>
                   ) : null}
                   {templates.slice(0, 6).map((template) => (
@@ -175,11 +183,31 @@ export function WorkoutView() {
                       <span><b>{template.name}</b><small>{template.items.length}종목 · 루틴</small></span>
                     </button>
                   ))}
+                  {templates.length ? <button className="workout-start__chip workout-start__chip--plain" onClick={() => setShowRoutines((value) => !value)} type="button"><span><b>{showRoutines ? "루틴 닫기" : "루틴 관리"}</b></span></button> : null}
                 </div>
               ) : null}
             </section>
+            {showRoutines ? (
+              <RoutineList
+                onDelete={async (template) => {
+                  if (!confirmAction(`"${template.name}" 루틴을 삭제할까요?`)) return;
+                  await workoutTemplateTable.remove(template.id);
+                  setTemplates((current) => current.filter((item) => item.id !== template.id));
+                }}
+                onStart={startNew}
+                templates={templates}
+              />
+            ) : null}
+            {sessions.length >= 2 ? (
+              <>
+                <button aria-expanded={showProgress} className="os-more-btn" onClick={() => setShowProgress((value) => !value)} type="button">
+                  {showProgress ? "흐름 접기" : "최근 12주 흐름 보기"}
+                </button>
+                {showProgress ? <ProgressPanel exerciseNames={exerciseNames} sessions={sessions} sets={sets} /> : null}
+              </>
+            ) : null}
             {isLoading && sessions.length === 0 ? <SkeletonRows count={4} tall /> : null}
-            {!isLoading && sessions.length === 0 ? <EmptyState text="첫 운동을 기록해 보세요. 세트를 남기면 추정 1RM과 볼륨 추이가 자동으로 쌓입니다." /> : null}
+            {!isLoading && sessions.length === 0 ? <EmptyState text="운동을 기록하거나, 하루 기록에서 카테고리를 '운동'으로 고르면 여기에 모여요." /> : null}
             {groupByMonth(sessions.slice(0, 80)).map((group) => {
               const minutes = group.items.reduce((sum, session) => sum + sessionDurationMinutes(session), 0);
               const km = group.items.reduce((sum, session) => sum + (session.distanceKm ?? 0), 0);
@@ -196,12 +224,12 @@ export function WorkoutView() {
                       const prs = sessionSets.length ? findPersonalRecords(session.id, sets, sessions) : [];
                       return (
                         <li key={session.id}>
-                          <button className="os-row" onClick={() => setEditing({ session, sets: sessionSets })} type="button">
+                          <button className="os-row" onClick={() => (session.sourceActivityId ? router.push(`/m/record?edit=activity&id=${session.sourceActivityId}&return=${encodeURIComponent(currentPath())}`) : setEditing({ session, sets: sessionSets }))} type="button">
                             <span className="os-date-block"><b>{Number(session.date.slice(8))}</b><small>{["일", "월", "화", "수", "목", "금", "토"][new Date(`${session.date}T00:00:00`).getDay()]}요일</small></span>
                             <span className="os-row__main">
                               <strong>{session.title || WORKOUT_TYPE_LABELS[session.type]}{prs.length ? <Trophy aria-label="개인 기록" className="os-pr" size={13} /> : null}</strong>
                               <small>
-                                {[session.title ? WORKOUT_TYPE_LABELS[session.type] : "", `${sessionDurationMinutes(session)}분`, session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? `${sessionSets.filter((set) => !set.isWarmup).length}세트 · ${sessionVolume(sessionSets).toLocaleString("ko-KR")}kg` : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
+                                {[session.sourceActivityId ? "활동" : session.title ? WORKOUT_TYPE_LABELS[session.type] : "", sessionDurationMinutes(session) ? `${sessionDurationMinutes(session)}분` : "", session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? `${sessionSets.filter((set) => !set.isWarmup).length}세트 · ${sessionVolume(sessionSets).toLocaleString("ko-KR")}kg` : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
                               </small>
                             </span>
                             <ChevronRight aria-hidden className="os-row__chevron" size={16} />
@@ -213,22 +241,6 @@ export function WorkoutView() {
                 </section>
               );
             })}
-          </>
-        ) : null}
-
-        {tab === "routines" ? (
-          <RoutineList
-            onDelete={async (template) => {
-              if (!confirmAction(`"${template.name}" 루틴을 삭제할까요?`)) return;
-              await workoutTemplateTable.remove(template.id);
-              setTemplates((current) => current.filter((item) => item.id !== template.id));
-            }}
-            onStart={startNew}
-            templates={templates}
-          />
-        ) : null}
-
-        {tab === "progress" ? <ProgressPanel exerciseNames={exerciseNames} sessions={sessions} sets={sets} /> : null}
       </div>
     </div>
   );
@@ -264,15 +276,15 @@ function WeekSummary({ sessions, setsBySession }: { sessions: WorkoutSession[]; 
       {thisWeek.length ? <div className="os-metrics">
         <Metric label="횟수" value={`${thisWeek.length}`} unit="회" />
         <Metric label="시간" value={minutes >= 60 ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}` : `${minutes}`} unit={minutes >= 60 ? "" : "분"} />
-        {everLifted ? <Metric label="볼륨" value={Math.round(volume).toLocaleString("ko-KR")} unit="kg" /> : null}
-        {everDistance ? <Metric label="거리" value={distance.toFixed(1)} unit="km" /> : null}
+        {everLifted && volume > 0 ? <Metric label="볼륨" value={Math.round(volume).toLocaleString("ko-KR")} unit="kg" /> : null}
+        {everDistance && distance > 0 ? <Metric label="거리" value={distance.toFixed(1)} unit="km" /> : null}
       </div> : null}
     </section>
   );
 }
 
-function groupByMonth(sessions: WorkoutSession[]) {
-  const groups: Array<{ key: string; label: string; items: WorkoutSession[] }> = [];
+function groupByMonth<T extends WorkoutSession>(sessions: T[]) {
+  const groups: Array<{ key: string; label: string; items: T[] }> = [];
   const thisYear = String(new Date().getFullYear());
   for (const session of sessions) {
     const key = session.date.slice(0, 7);
@@ -373,6 +385,10 @@ function ProgressPanel({ exerciseNames, sessions, sets }: { exerciseNames: strin
       </section>
     </div>
   );
+}
+
+function currentPath() {
+  return typeof window === "undefined" ? "/m/other?view=workout" : `${window.location.pathname}${window.location.search}`;
 }
 
 function EmptyState({ text }: { text: string }) {

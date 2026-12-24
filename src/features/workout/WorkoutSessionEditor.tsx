@@ -30,6 +30,8 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
   const [session, setSession] = useState(draft.session);
   const [sets, setSets] = useState(draft.sets);
   const [newExercise, setNewExercise] = useState("");
+  // 자주 안 쓰는 항목은 접어 둔다. 이미 값이 있으면 펼친 채로 시작한다.
+  const [showMore, setShowMore] = useState(() => Boolean(draft.session.title || draft.session.avgHeartRate || draft.session.calories || draft.session.rpe || draft.session.memo || draft.session.condition !== "normal"));
   const isStrength = isStrengthType(session.type);
   const isDistance = isDistanceType(session.type);
 
@@ -84,19 +86,25 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
       <section className="os-card">
         <div className="os-chip-row" role="radiogroup" aria-label="운동 유형">
           {WORKOUT_TYPES.map((type) => (
-            <button aria-checked={session.type === type} className={session.type === type ? "os-chip os-chip--active" : "os-chip"} key={type} onClick={() => patchSession({ type })} role="radio" type="button">{WORKOUT_TYPE_LABELS[type]}</button>
+            <button aria-checked={session.type === type} className={session.type === type ? "os-chip os-chip--active" : "os-chip"} key={type} onClick={() => patchSession({ type })} role="radio" type="button">{type === "etc" ? "기타" : WORKOUT_TYPE_LABELS[type]}</button>
           ))}
         </div>
         <div className="os-form-grid">
-          <label className="os-field"><span>이름</span><input onChange={(event) => patchSession({ title: event.target.value })} placeholder={`예: ${isStrength ? "하체 데이" : "한강 러닝"}`} value={session.title ?? ""} /></label>
           <label className="os-field"><span>날짜</span><input onChange={(event) => patchSession({ date: event.target.value })} type="date" value={session.date} /></label>
           <label className="os-field"><span>시작</span><input onChange={(event) => patchSession({ startTime: event.target.value || undefined, isAllDay: !event.target.value })} type="time" value={session.startTime ?? ""} /></label>
           <label className="os-field"><span>시간(분)</span><input inputMode="numeric" min={1} onChange={(event) => { const minutes = Number(event.target.value) || 0; patchSession({ durationMinutes: minutes, durationSeconds: minutes * 60 }); }} type="number" value={durationMinutes || ""} /></label>
           {isDistance ? <label className="os-field"><span>거리(km)</span><input inputMode="decimal" onChange={(event) => patchSession({ distanceKm: event.target.value ? Number(event.target.value) : undefined })} step="0.01" type="number" value={session.distanceKm ?? ""} /></label> : null}
+        </div>
+        {isDistance && formatPace(session) ? <p className="os-muted">평균 페이스 {formatPace(session)}</p> : null}
+        <button aria-expanded={showMore} className="os-more-btn os-more-btn--plain" onClick={() => setShowMore((value) => !value)} type="button">
+          {showMore ? "간단히" : "이름·컨디션·강도·메모 더 남기기"}
+        </button>
+        {showMore ? <>
+        <div className="os-form-grid">
+          <label className="os-field"><span>이름</span><input onChange={(event) => patchSession({ title: event.target.value })} placeholder={`예: ${isStrength ? "하체 데이" : "한강 러닝"}`} value={session.title ?? ""} /></label>
           <label className="os-field"><span>평균 심박</span><input inputMode="numeric" onChange={(event) => patchSession({ avgHeartRate: event.target.value ? Number(event.target.value) : undefined })} type="number" value={session.avgHeartRate ?? ""} /></label>
           <label className="os-field"><span>칼로리</span><input inputMode="numeric" onChange={(event) => patchSession({ calories: event.target.value ? Number(event.target.value) : undefined })} type="number" value={session.calories ?? ""} /></label>
         </div>
-        {isDistance && formatPace(session) ? <p className="os-muted">평균 페이스 {formatPace(session)}</p> : null}
         <div className="os-inline-fields">
           <div className="os-field"><span>컨디션</span>
             <div className="os-seg" role="radiogroup" aria-label="컨디션">
@@ -108,6 +116,7 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
           </div>
         </div>
         <label className="os-field"><span>메모</span><textarea onChange={(event) => patchSession({ memo: event.target.value || undefined })} placeholder="느낌, 통증, 다음에 바꿀 점" rows={2} value={session.memo ?? ""} /></label>
+        </> : null}
       </section>
 
       {isStrength || groups.length > 0 ? (
@@ -123,19 +132,17 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
                 <span className="os-muted">{bestLabel(group.sets)}</span>
               </div>
               <div className="workout-set-table" role="table" aria-label={`${group.name} 세트`}>
-                <div className="workout-set-row workout-set-row--head" role="row"><span>세트</span><span>kg</span><span>회</span><span>RPE</span><span>웜업</span><span /></div>
+                <div className="workout-set-row workout-set-row--head" role="row"><span>세트</span><span>kg</span><span>회</span><span /></div>
                 {group.sets.map((set, index) => (
                   <div className={set.isWarmup ? "workout-set-row workout-set-row--warmup" : "workout-set-row"} key={set.id} role="row">
                     <span>{index + 1}</span>
                     <input aria-label="무게" inputMode="decimal" onChange={(event) => patchSet(set.id, { weightKg: event.target.value ? Number(event.target.value) : undefined })} step="0.5" type="number" value={set.weightKg ?? ""} />
                     <input aria-label="횟수" inputMode="numeric" onChange={(event) => patchSet(set.id, { reps: event.target.value ? Number(event.target.value) : undefined })} type="number" value={set.reps ?? ""} />
-                    <input aria-label="RPE" inputMode="decimal" max={10} min={1} onChange={(event) => patchSet(set.id, { rpe: event.target.value ? Number(event.target.value) : undefined })} step="0.5" type="number" value={set.rpe ?? ""} />
-                    <input aria-label="웜업 세트" checked={set.isWarmup} onChange={(event) => patchSet(set.id, { isWarmup: event.target.checked })} type="checkbox" />
                     <button aria-label="세트 삭제" className="os-icon-btn" onClick={() => removeSet(set.id)} type="button"><Trash2 aria-hidden size={14} /></button>
                   </div>
                 ))}
               </div>
-              <button className="os-btn os-btn--ghost" onClick={() => addSet(group.name)} type="button"><Copy aria-hidden size={14} /> 세트 추가(이전 값 복사)</button>
+              <button className="os-btn os-btn--ghost" onClick={() => addSet(group.name)} type="button"><Copy aria-hidden size={14} /> 세트 추가</button>
             </div>
           ))}
           <div className="workout-add-exercise">

@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Camera, Map, UsersRound, WalletCards, type LucideIcon } from "lucide-react";
+import { Camera, Dumbbell, Map, UsersRound, WalletCards, type LucideIcon } from "lucide-react";
 import { PeopleView } from "@/features/screens/other/PeopleView";
 import { LedgerView } from "@/features/screens/other/LedgerView";
 import { OtherMapView } from "@/features/screens/other/OtherMapView";
 import { OtherGalleryView } from "@/features/screens/other/OtherGalleryView";
+import { WorkoutView } from "@/features/workout/WorkoutView";
 
-type OtherTab = "people" | "ledger" | "map" | "gallery";
+type OtherTab = "people" | "ledger" | "workout" | "map" | "gallery";
 
 const otherTabs: Array<{ icon: LucideIcon; key: OtherTab; label: string }> = [
-  { icon: Camera, key: "gallery", label: "사진" },
-  { icon: Map, key: "map", label: "지도" },
-  { icon: WalletCards, key: "ledger", label: "가계부" },
   { icon: UsersRound, key: "people", label: "사람" },
+  { icon: WalletCards, key: "ledger", label: "가계부" },
+  { icon: Dumbbell, key: "workout", label: "운동" },
+  { icon: Map, key: "map", label: "지도" },
+  { icon: Camera, key: "gallery", label: "사진" },
 ];
 
 export function OtherView({ view }: { view?: string }) {
@@ -42,6 +44,7 @@ export function OtherView({ view }: { view?: string }) {
         {activeTab === "ledger" ? <LedgerView /> : null}
         {activeTab === "map" ? <OtherMapView /> : null}
         {activeTab === "gallery" ? <OtherGalleryView /> : null}
+        {activeTab === "workout" ? <WorkoutView /> : null}
       </div>
     </div>
   );

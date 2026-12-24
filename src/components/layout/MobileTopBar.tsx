@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Archive, Search, Settings } from "lucide-react";
+import { Search, Settings } from "lucide-react";
 
 const utilities = [
   { key: "search", href: "/m/search", label: "기록 찾기", icon: Search },
-  { key: "other", href: "/m/other", label: "보관함", icon: Archive },
   { key: "settings", href: "/m/settings", label: "설정", icon: Settings },
 ] as const;
 
-/** 모바일 상단 유틸리티: 하단 탭에서 빠진 검색·보관함·설정을 한 번에 연다. */
+/** 모바일 상단 유틸리티: 하단 탭에 없는 검색·설정을 연다. */
 export function MobileTopBar({ activePage, title }: { activePage?: string; title?: string }) {
   return (
     <header className="mobile-top-bar">

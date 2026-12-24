@@ -1,4 +1,4 @@
-import { CalendarDays, Dumbbell, ListChecks, Plus, Sparkles } from "lucide-react";
+import { Archive, CalendarDays, ListChecks, Plus, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type NavItem = {
@@ -8,13 +8,16 @@ type NavItem = {
   label: string;
 };
 
-/** 하단 탭: 매일 쓰는 다섯 축. 검색·보관함·설정은 상단 유틸리티로 옮겼다. */
+/**
+ * 하단 탭: 기록(하루) → 계획 → 새 기록 → 돌아보기(인사이트) → 모아보기(보관함).
+ * 운동·가계부·사람·장소·사진은 활동을 각자의 기준으로 모아 보는 '렌즈'라 보관함 안에 둔다.
+ */
 export const mobileNav: NavItem[] = [
   { label: "하루", href: "/m/day", key: "day", icon: CalendarDays },
   { label: "계획", href: "/m/plan", key: "plan", icon: ListChecks },
   { label: "+", href: "/m/record", key: "record", icon: Plus },
-  { label: "운동", href: "/m/workout", key: "workout", icon: Dumbbell },
   { label: "인사이트", href: "/m/insights", key: "insights", icon: Sparkles },
+  { label: "보관함", href: "/m/other", key: "other", icon: Archive },
 ];
 
 /** 화면 제목과 활성 상태 계산에 쓰는 전체 페이지 목록 */
