@@ -95,7 +95,7 @@ create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
-  status text not null default 'todo' check (status in ('todo', 'inProgress', 'done')),
+  status text not null default 'todo' check (status in ('todo', 'inProgress', 'done', 'skipped')),
   priority text not null default 'normal' check (priority in ('high', 'normal', 'low')),
   scheduled_date date not null,
   due_date date,

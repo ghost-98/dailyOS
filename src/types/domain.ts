@@ -1,6 +1,7 @@
 export type EventType = "todo" | "event" | "health" | "weight" | "expense" | "income";
 
-export type TaskStatus = "todo" | "inProgress" | "done";
+/** skipped: 하지 않기로 한 일. 지우지 않고 기록으로 남긴다. */
+export type TaskStatus = "todo" | "inProgress" | "done" | "skipped";
 
 export type TaskPriority = "high" | "normal" | "low";
 

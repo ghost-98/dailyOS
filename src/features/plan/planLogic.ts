@@ -60,14 +60,14 @@ export function daysBetween(from: string, to: string) {
 }
 
 export function isOpen(task: TaskItem) {
-  return task.status !== "done";
+  return task.status !== "done" && task.status !== "skipped";
 }
 
 const PRIORITY_ORDER = { high: 0, normal: 1, low: 2 } as const;
 
 export function compareTasks(a: TaskItem, b: TaskItem) {
   return (
-    Number(a.status === "done") - Number(b.status === "done") ||
+    Number(!isOpen(a)) - Number(!isOpen(b)) ||
     PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
     (a.startTime ?? "99").localeCompare(b.startTime ?? "99") ||
     a.title.localeCompare(b.title, "ko")

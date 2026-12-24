@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { CalendarClock, Check, ChevronDown, ChevronUp, Flag, ListChecks, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, ChevronUp, Flag, ListChecks, Minus, Plus, Repeat, Trash2 } from "lucide-react";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { confirmAction } from "@/lib/actionGuards";
@@ -13,9 +13,9 @@ import { useRecordsDataState } from "@/features/records/state/useRecordsDataStat
 import { RECURRENCE_LABELS, WEEKDAY_LABELS, buildNextRecurringTask, compareTasks, habitRate, habitStreak, isHabitScheduled, isOpen } from "@/features/plan/planLogic";
 import { addDays } from "@/features/workout/workoutMetrics";
 import { dateRange, isAutoHabitLog, mergeHabitLogs } from "@/features/links/recordLinks";
-import type { HabitLogRecord, HabitRecord, ProjectRecord, TaskItem, TaskPriority, TaskRecurrence } from "@/types/domain";
+import type { HabitLogRecord, HabitRecord, ProjectRecord, TaskItem, TaskPriority, TaskRecurrence, TaskStatus } from "@/types/domain";
 
-type Tab = "today" | "upcoming" | "projects" | "habits";
+type Tab = "today" | "upcoming" | "all" | "projects" | "habits";
 type Mutations = ReturnType<typeof useRecordsDataState>["mutations"];
 
 export function PlanView() {
@@ -53,6 +53,11 @@ export function PlanView() {
   }, [data.tasks]);
 
   const toggle = async (task: TaskItem) => {
+    // 안 함으로 둔 일을 누르면 다시 남은 일로 되돌린다.
+    if (task.status === "skipped") {
+      await setStatus(task, "todo");
+      return;
+    }
     const willComplete = task.status !== "done";
     try {
       await mutations.updateTask({ ...task, status: willComplete ? "done" : "todo", completedAt: willComplete ? new Date().toISOString() : undefined });
@@ -72,6 +77,17 @@ export function PlanView() {
     }
   };
 
+  /** 남은 일 · 완료 · 안 함 사이를 오간다. 안 함도 지우지 않고 기록으로 남는다. */
+  const setStatus = async (task: TaskItem, status: TaskStatus) => {
+    if (status === "done") return toggle({ ...task, status: "todo" });
+    try {
+      await mutations.updateTask({ ...task, status, completedAt: status === "skipped" ? new Date().toISOString() : undefined });
+      if (status === "skipped") showToast({ message: `"${task.title}" 안 함으로 남겼어요`, actionLabel: "되돌리기", onAction: () => mutations.updateTask({ ...task }) });
+    } catch (error) {
+      showErrorToast(error, status === "skipped" ? "안 함으로 바꾸지 못했어요. DB 갱신(supabase/patch.sql)이 필요할 수 있어요." : undefined);
+    }
+  };
+
   const reschedule = async (task: TaskItem, date: string) => {
     try {
       await mutations.updateTask({ ...task, scheduledDate: date, dueDate: task.dueDate && task.dueDate < date ? undefined : task.dueDate, deferredCount: task.deferredCount + (date > task.scheduledDate ? 1 : 0) });
@@ -85,7 +101,7 @@ export function PlanView() {
   const todayTasks = filtered(rootTasks.filter((task) => task.scheduledDate <= today && (task.dueDate ?? task.scheduledDate) >= today)).filter((task) => isOpen(task) || task.completedAt?.slice(0, 10) === today || task.scheduledDate === today).sort(compareTasks);
   const todayHabits = habits.filter((habit) => !habit.isArchived && isHabitScheduled(habit, today));
 
-  const taskRowProps = { mutations, onReschedule: reschedule, onToggle: toggle, projects, subtasksByParent, today };
+  const taskRowProps = { mutations, onReschedule: reschedule, onSetStatus: setStatus, onToggle: toggle, projects, subtasksByParent, today };
 
   return (
     <div className="life-page">
@@ -93,12 +109,12 @@ export function PlanView() {
         <TaskQuickAdd mutations={mutations} projectId={projectFilter ?? undefined} today={today} />
 
         <div className="os-seg os-seg--wide" role="tablist" aria-label="계획 보기">
-          {([["today", "오늘"], ["upcoming", "예정"], ["projects", "프로젝트"], ["habits", "습관"]] as const).map(([key, label]) => (
+          {([["today", "오늘"], ["upcoming", "예정"], ["all", "전체"], ["projects", "프로젝트"], ["habits", "습관"]] as const).map(([key, label]) => (
             <button aria-selected={tab === key} className={tab === key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={key} onClick={() => setTab(key)} role="tab" type="button">{label}</button>
           ))}
         </div>
 
-        {projects.length > 0 && (tab === "today" || tab === "upcoming") ? (
+        {projects.length > 0 && (tab === "today" || tab === "upcoming" || tab === "all") ? (
           <div className="os-chip-row" aria-label="프로젝트 필터">
             <button className={projectFilter === null ? "os-chip os-chip--active" : "os-chip"} onClick={() => setProjectFilter(null)} type="button">전체</button>
             {projects.filter((project) => project.status === "active").map((project) => (
@@ -126,11 +142,13 @@ export function PlanView() {
                 </div>
               </section>
             ) : null}
-            {overdue.length > 0 ? <OverdueCard onReschedule={reschedule} overdue={overdue} taskRowProps={taskRowProps} today={today} /> : null}
+            {overdue.length > 0 ? <OverdueCard onReschedule={reschedule} onSetStatus={setStatus} overdue={overdue} taskRowProps={taskRowProps} today={today} /> : null}
           </>
         ) : null}
 
         {tab === "upcoming" ? <Upcoming rootTasks={filtered(rootTasks)} taskRowProps={taskRowProps} today={today} /> : null}
+
+        {tab === "all" ? <AllTasks rootTasks={filtered(rootTasks)} taskRowProps={taskRowProps} today={today} /> : null}
 
         {tab === "projects" ? <ProjectBoard projects={projects} rootTasks={rootTasks} setProjects={setProjects} taskRowProps={taskRowProps} /> : null}
 
@@ -143,10 +161,13 @@ export function PlanView() {
 type TaskRowProps = {
   mutations: Mutations;
   onReschedule: (task: TaskItem, date: string) => Promise<void>;
+  onSetStatus: (task: TaskItem, status: TaskStatus) => Promise<void>;
   onToggle: (task: TaskItem) => Promise<void>;
   projects: ProjectRecord[];
   subtasksByParent: Map<string, TaskItem[]>;
   today: string;
+  /** 날짜별로 묶인 목록에서는 줄마다 날짜를 다시 쓰지 않는다. */
+  hideDate?: boolean;
 };
 
 function TaskQuickAdd({ mutations, projectId, today }: { mutations: Mutations; projectId?: string; today: string }) {
@@ -192,12 +213,13 @@ function TaskList({ tasks, ...props }: TaskRowProps & { tasks: TaskItem[] }) {
   return <ul className="os-list os-list--tight">{tasks.map((task) => <TaskRow key={task.id} task={task} {...props} />)}</ul>;
 }
 
-function TaskRow({ mutations, onReschedule, onToggle, projects, subtasksByParent, task, today }: TaskRowProps & { task: TaskItem }) {
+function TaskRow({ hideDate, mutations, onReschedule, onSetStatus, onToggle, projects, subtasksByParent, task, today }: TaskRowProps & { task: TaskItem }) {
   const [isOpenDetail, setIsOpenDetail] = useState(false);
   const [subtaskTitle, setSubtaskTitle] = useState("");
   const subtasks = subtasksByParent.get(task.id) ?? [];
   const project = projects.find((item) => item.id === task.projectId);
   const done = task.status === "done";
+  const skipped = task.status === "skipped";
 
   const patch = async (changes: Partial<TaskItem>) => {
     try {
@@ -219,19 +241,25 @@ function TaskRow({ mutations, onReschedule, onToggle, projects, subtasksByParent
   };
 
   return (
-    <li className={done ? "task-row task-row--done" : "task-row"}>
+    <li className={done ? "task-row task-row--done" : skipped ? "task-row task-row--skipped" : "task-row"}>
       <div className="task-row__main">
-        <button aria-label={done ? "완료 취소" : "완료"} aria-pressed={done} className="task-check" onClick={() => void onToggle(task)} type="button">{done ? <Check aria-hidden size={14} /> : null}</button>
+        <button aria-label={done ? "완료 취소" : skipped ? "다시 할 일로" : "완료"} aria-pressed={done} className={skipped ? "task-check task-check--skipped" : "task-check"} onClick={() => void onToggle(task)} type="button">{done ? <Check aria-hidden size={14} /> : skipped ? <Minus aria-hidden size={14} /> : null}</button>
         <button className="task-row__title" onClick={() => setIsOpenDetail((value) => !value)} type="button">
           <span>{task.priority === "high" ? <Flag aria-label="중요" className="task-flag" size={12} /> : null}{task.title}</span>
           <small>
-            {[task.startTime, task.scheduledDate !== today ? task.scheduledDate.slice(5).replace("-", "/") : "", project?.name, task.recurrence ? `↻ ${RECURRENCE_LABELS[task.recurrence]}` : "", subtasks.length ? `${subtasks.filter((item) => item.status === "done").length}/${subtasks.length}` : "", task.deferredCount > 1 ? `${task.deferredCount}번 미룸` : ""].filter(Boolean).join(" · ")}
+            {[skipped ? "안 함" : "", task.startTime, !hideDate && task.scheduledDate !== today ? task.scheduledDate.slice(5).replace("-", "/") : "", project?.name, task.recurrence ? `↻ ${RECURRENCE_LABELS[task.recurrence]}` : "", subtasks.length ? `${subtasks.filter((item) => item.status === "done").length}/${subtasks.length}` : "", task.deferredCount > 1 ? `${task.deferredCount}번 미룸` : ""].filter(Boolean).join(" · ")}
           </small>
         </button>
-        {!done && task.scheduledDate <= today ? <button aria-label="내일로 미루기" className="os-icon-btn" onClick={() => void onReschedule(task, addDays(today, 1))} title="내일로" type="button"><CalendarClock aria-hidden size={15} /></button> : null}
+        {isOpen(task) && task.scheduledDate <= today ? <button aria-label="내일로 미루기" className="os-icon-btn" onClick={() => void onReschedule(task, addDays(today, 1))} title="내일로" type="button"><CalendarClock aria-hidden size={15} /></button> : null}
       </div>
       {isOpenDetail ? (
         <div className="task-row__detail">
+          <div className="os-seg" role="radiogroup" aria-label="상태">
+            {([["todo", "남은 일"], ["done", "완료"], ["skipped", "안 함"]] as const).map(([key, label]) => {
+              const active = key === "todo" ? isOpen(task) : task.status === key;
+              return <button aria-checked={active} className={active ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={key} onClick={() => { if (!active) void onSetStatus(task, key); }} role="radio" type="button">{label}</button>;
+            })}
+          </div>
           <div className="os-form-grid">
             <label className="os-field"><span>날짜</span><input onChange={(event) => event.target.value && void patch({ scheduledDate: event.target.value })} type="date" value={task.scheduledDate} /></label>
             <label className="os-field"><span>우선순위</span>
@@ -285,8 +313,10 @@ function TaskRow({ mutations, onReschedule, onToggle, projects, subtasksByParent
 
 function TodayCard({ isLoading, taskRowProps, tasks }: { isLoading: boolean; taskRowProps: TaskRowProps; tasks: TaskItem[] }) {
   const [showDone, setShowDone] = useState(false);
-  const open = tasks.filter((task) => task.status !== "done");
-  const done = tasks.filter((task) => task.status === "done");
+  const open = tasks.filter(isOpen);
+  const done = tasks.filter((task) => !isOpen(task));
+  const doneCount = done.filter((task) => task.status === "done").length;
+  const skippedCount = done.length - doneCount;
   const timed = open.filter((task) => task.startTime).sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
   const anytime = open.filter((task) => !task.startTime);
   const percent = tasks.length ? Math.round((done.length / tasks.length) * 100) : 0;
@@ -310,7 +340,7 @@ function TodayCard({ isLoading, taskRowProps, tasks }: { isLoading: boolean; tas
       {done.length ? (
         <>
           <button className="os-more-btn os-more-btn--plain" onClick={() => setShowDone((value) => !value)} type="button">
-            완료한 일 {done.length}개 {showDone ? <ChevronUp aria-hidden size={14} /> : <ChevronDown aria-hidden size={14} />}
+            {[doneCount ? `완료 ${doneCount}` : "", skippedCount ? `안 함 ${skippedCount}` : ""].filter(Boolean).join(" · ")} {showDone ? <ChevronUp aria-hidden size={14} /> : <ChevronDown aria-hidden size={14} />}
           </button>
           {showDone ? <TaskList tasks={done} {...taskRowProps} /> : null}
         </>
@@ -319,13 +349,18 @@ function TodayCard({ isLoading, taskRowProps, tasks }: { isLoading: boolean; tas
   );
 }
 
-function OverdueCard({ onReschedule, overdue, taskRowProps, today }: { onReschedule: (task: TaskItem, date: string) => Promise<void>; overdue: TaskItem[]; taskRowProps: TaskRowProps; today: string }) {
+function OverdueCard({ onReschedule, onSetStatus, overdue, taskRowProps, today }: { onReschedule: (task: TaskItem, date: string) => Promise<void>; onSetStatus: (task: TaskItem, status: TaskStatus) => Promise<void>; overdue: TaskItem[]; taskRowProps: TaskRowProps; today: string }) {
   const [isExpanded, setIsExpanded] = useState(false);
   // 밀린 일은 오늘 할 일을 가리지 않게 한 줄로 접어 두고, 펼치면 최근에 밀린 것부터 보여 준다.
   const sorted = [...overdue].sort((a, b) => (b.dueDate ?? b.scheduledDate).localeCompare(a.dueDate ?? a.scheduledDate));
   const moveAll = () => {
     if (overdue.length > 3 && !confirmAction(`밀린 할 일 ${overdue.length}개를 모두 오늘로 옮길까요?`)) return;
     void Promise.all(overdue.map((task) => onReschedule(task, today)));
+  };
+  // 더 이상 안 할 일은 지우지 않고 '안 함'으로 정리한다. 기록은 남고 오늘 화면에서는 빠진다.
+  const skipAll = () => {
+    if (!confirmAction(`밀린 할 일 ${overdue.length}개를 모두 '안 함'으로 정리할까요? 지우지 않고 전체 탭에 남아요.`)) return;
+    void Promise.all(overdue.map((task) => onSetStatus(task, "skipped")));
   };
   return (
     <section className="os-card os-card--quiet">
@@ -334,10 +369,63 @@ function OverdueCard({ onReschedule, overdue, taskRowProps, today }: { onResched
           밀린 할 일 <span className="os-count">{overdue.length}</span>
           {isExpanded ? <ChevronUp aria-hidden size={14} /> : <ChevronDown aria-hidden size={14} />}
         </button>
-        <button className="os-text-btn" onClick={moveAll} type="button">모두 오늘로</button>
+        <span className="os-head-actions">
+          <button className="os-text-btn" onClick={moveAll} type="button">모두 오늘로</button>
+          {isExpanded ? <button className="os-text-btn os-text-btn--muted" onClick={skipAll} type="button">모두 안 함</button> : null}
+        </span>
       </div>
       {isExpanded ? <TaskList tasks={sorted} {...taskRowProps} /> : null}
     </section>
+  );
+}
+
+type AllFilter = "open" | "done" | "skipped";
+
+/** 전체 할 일: 상태별로 걸러 날짜 순으로 본다. 남은 일은 가까운 날부터, 끝낸 일은 최근 것부터. */
+function AllTasks({ rootTasks, taskRowProps, today }: { rootTasks: TaskItem[]; taskRowProps: TaskRowProps; today: string }) {
+  const [filter, setFilter] = useState<AllFilter>("open");
+  const [limit, setLimit] = useState(60);
+  const counts = {
+    open: rootTasks.filter(isOpen).length,
+    done: rootTasks.filter((task) => task.status === "done").length,
+    skipped: rootTasks.filter((task) => task.status === "skipped").length,
+  };
+  const items = rootTasks
+    .filter((task) => (filter === "open" ? isOpen(task) : task.status === filter))
+    .sort((a, b) => (filter === "open" ? a.scheduledDate.localeCompare(b.scheduledDate) : b.scheduledDate.localeCompare(a.scheduledDate)) || compareTasks(a, b));
+  const groups: Array<{ date: string; items: TaskItem[] }> = [];
+  for (const task of items.slice(0, limit)) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === task.scheduledDate) last.items.push(task);
+    else groups.push({ date: task.scheduledDate, items: [task] });
+  }
+  const dayLabel = (date: string) => {
+    const day = new Date(`${date}T00:00:00`);
+    const base = `${day.getMonth() + 1}/${day.getDate()} ${WEEKDAY_LABELS[day.getDay()]}`;
+    if (date === today) return `오늘 · ${base}`;
+    if (date === addDays(today, 1)) return `내일 · ${base}`;
+    if (date === addDays(today, -1)) return `어제 · ${base}`;
+    return date.slice(0, 4) === today.slice(0, 4) ? base : `${date.slice(0, 4)}년 ${base}`;
+  };
+  return (
+    <div className="os-stack">
+      <div className="os-chip-row" role="radiogroup" aria-label="상태">
+        {([["open", "남은 일"], ["done", "완료"], ["skipped", "안 함"]] as const).map(([key, label]) => (
+          <button aria-checked={filter === key} className={filter === key ? "os-chip os-chip--active" : "os-chip"} key={key} onClick={() => { setFilter(key); setLimit(60); }} role="radio" type="button">{label} {counts[key]}</button>
+        ))}
+      </div>
+      {groups.length === 0 ? <div className="os-card"><div className="plan-empty"><strong>{filter === "open" ? "남은 할 일이 없어요" : filter === "done" ? "아직 완료한 일이 없어요" : "안 함으로 둔 일이 없어요"}</strong></div></div> : (
+        <section className="os-card">
+          {groups.map((group) => (
+            <div className="plan-group" key={group.date}>
+              <span className={group.date < today && filter === "open" ? "os-subhead os-subhead--warn" : "os-subhead"}>{dayLabel(group.date)}</span>
+              <TaskList tasks={group.items} {...taskRowProps} hideDate />
+            </div>
+          ))}
+          {items.length > limit ? <button className="os-more-btn" onClick={() => setLimit((value) => value + 60)} type="button">더 보기 ({items.length - limit}개)</button> : null}
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -361,7 +449,7 @@ function Upcoming({ rootTasks, taskRowProps, today }: { rootTasks: TaskItem[]; t
         return (
           <div className="plan-upcoming__day" key={group.date}>
             <div className="plan-upcoming__label"><strong>{relative(group.date, index)}</strong><span className="os-muted">{group.items.length}개{minutes ? ` · 약 ${minutes}분` : ""}</span></div>
-            <TaskList tasks={group.items} {...taskRowProps} />
+            <TaskList tasks={group.items} {...taskRowProps} hideDate />
           </div>
         );
       })}

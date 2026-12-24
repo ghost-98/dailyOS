@@ -228,7 +228,7 @@ function formatCompanionsText(companions?: string) {
 }
 
 function formatTaskStatus(status: TaskItem["status"], priority: TaskItem["priority"]) {
-  const statusLabel = status === "done" ? "완료" : status === "inProgress" ? "진행 중" : "할 일";
+  const statusLabel = status === "done" ? "완료" : status === "skipped" ? "안 함" : status === "inProgress" ? "진행 중" : "할 일";
   const priorityLabel = priority === "high" ? "높은 우선순위" : priority === "low" ? "낮은 우선순위" : undefined;
   return [statusLabel, priorityLabel].filter(Boolean).join(" · ");
 }

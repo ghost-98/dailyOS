@@ -109,7 +109,8 @@ export function buildDailyMetrics(sources: InsightSources, start: string, end: s
       income: sources.incomes.filter((item) => item.date === date).reduce((sum, item) => sum + item.amount, 0),
       workoutMinutes: workouts.reduce((sum, item) => sum + (item.durationSeconds ? Math.round(item.durationSeconds / 60) : item.durationMinutes), 0),
       workoutCount: workouts.length,
-      tasksPlanned: tasks.length,
+      // 안 함으로 둔 일은 계획에서 뺀다(못 한 일이 아니라 하지 않기로 한 일).
+      tasksPlanned: tasks.filter((item) => item.status !== "skipped").length,
       tasksDone: tasks.filter((item) => item.status === "done").length,
       habitsScheduled: habits.length,
       habitsDone: habits.filter((habit) => sources.habitLogs.some((log) => log.habitId === habit.id && log.date === date)).length,
@@ -141,6 +142,8 @@ export type PeriodSummary = {
   workoutCount: number;
   workoutMinutes: number;
   taskCompletion?: number;
+  tasksPlanned: number;
+  tasksDone: number;
   habitCompletion?: number;
   topCategories: Array<{ name: string; minutes: number }>;
   topPeople: Array<{ name: string; days: number }>;
@@ -182,6 +185,8 @@ export function summarizePeriod(metrics: DailyMetric[]): PeriodSummary {
     totalIncome: metrics.reduce((sum, day) => sum + day.income, 0),
     workoutCount: metrics.reduce((sum, day) => sum + day.workoutCount, 0),
     workoutMinutes: metrics.reduce((sum, day) => sum + day.workoutMinutes, 0),
+    tasksPlanned: planned,
+    tasksDone: metrics.reduce((sum, day) => sum + day.tasksDone, 0),
     taskCompletion: planned ? round(metrics.reduce((sum, day) => sum + day.tasksDone, 0) / planned, 2) : undefined,
     habitCompletion: habitScheduled ? round(metrics.reduce((sum, day) => sum + day.habitsDone, 0) / habitScheduled, 2) : undefined,
     topCategories: top(categoryTotals, 6).map(([name, minutes]) => ({ name, minutes })),

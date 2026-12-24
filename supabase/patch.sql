@@ -6,7 +6,18 @@
 --       2) 운영 DB에 적용했으면 이 파일을 비워 아래 "다음 변경" 틀만 남긴다.
 --       3) 기존 데이터를 지우거나 덮어쓰지 않는다. 여러 번 실행해도 결과가 같게 쓴다.
 --
--- 지금은 적용할 변경이 없다. (직전 변경: 2026-12-24 Life OS 확장, 운영 DB 적용 완료)
+-- 이번 변경: 2026-12-24 할 일 '안 함' 상태 추가
+--   - tasks.status 에 'skipped'(하지 않기로 한 일)를 허용한다. 기존 행은 그대로 둔다.
+-- 적용 대상: 직전 schema.sql 구조
+-- 적용 상태: 미적용
+-- =====================================================================
+
+alter table public.tasks drop constraint if exists tasks_status_check;
+alter table public.tasks
+  add constraint tasks_status_check check (status in ('todo', 'inProgress', 'done', 'skipped'));
+
+notify pgrst, 'reload schema';
+
 -- =====================================================================
 
 -- 다음 변경 틀
