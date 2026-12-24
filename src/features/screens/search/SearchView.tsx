@@ -3,7 +3,8 @@
 import { Brain, Search } from "lucide-react";
 import { useState } from "react";
 import { KeywordSearchPanel } from "@/features/screens/search/KeywordSearchPanel";
-import { RecordConversationPlaceholder } from "@/features/screens/search/RecordConversationPlaceholder";
+import { AssistantChat } from "@/features/insights/AssistantChat";
+import { useInsightSources } from "@/features/insights/useInsightSources";
 
 export function SearchView() {
   const [mode, setMode] = useState<"search" | "ask">("search");
@@ -25,9 +26,14 @@ export function SearchView() {
           <KeywordSearchPanel />
         </div>
         <div aria-labelledby="record-conversation-tab" hidden={mode !== "ask"} id="record-conversation-panel" role="tabpanel">
-          <RecordConversationPlaceholder />
+          {mode === "ask" ? <AssistantPanel /> : null}
         </div>
       </div>
     </div>
   );
+}
+
+function AssistantPanel() {
+  const { context } = useInsightSources();
+  return <AssistantChat context={context} />;
 }
