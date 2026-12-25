@@ -164,4 +164,14 @@ assert.equal(peopleLogic.findSimilarNamePairs(['민지', '김민지'], nameCount
 assert.deepEqual(peopleLogic.findSimilarNamePairs(['김민재 과장님', '김민재', '이영주 대리님', '이영은'], new Map(), new Set(['김민재 과장님'])).map((pair) => [pair.from, pair.into]), [['김민재', '김민재 과장님']]);
 assert.deepEqual(peopleLogic.findUnlistedNames(nameCounts, new Set(['김민지'])).map((item) => item.name), ['김 준호', '민지', '준호']);
 
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names');
+// 주간 리포트 변화 문장
+const { describeChanges } = load('src/features/insights/weeklyReport.ts');
+const baseSummary = { recordedDays: 5, totalSpend: 100000, workoutCount: 1, topCategories: [], avgSleepMinutes: 400, avgMood: 3 };
+const changes = describeChanges({ ...baseSummary, avgSleepMinutes: 450, workoutCount: 3, totalSpend: 200000 }, baseSummary);
+assert.equal(changes.length, 3);
+assert.ok(changes.some((item) => item.text === '운동 1회 → 3회' && item.tone === 'up'));
+assert.ok(changes.some((item) => item.text.startsWith('지출이') && item.tone === 'down'));
+assert.ok(changes.some((item) => item.text === '평균 수면이 지난주보다 50분 늘었어요'));
+assert.deepEqual(describeChanges(baseSummary, { ...baseSummary, recordedDays: 0 }), []);
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names, weekly report');

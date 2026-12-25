@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { AI_TOOLS, ASSISTANT_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT } from "@/features/insights/aiTools";
+import { AI_TOOLS, ASSISTANT_SYSTEM_PROMPT, REPORT_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT } from "@/features/insights/aiTools";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -16,7 +16,7 @@ const ALLOWED_EMAILS = (process.env.AI_ALLOWED_EMAILS ?? "").split(",").map((ite
 const MAX_BODY_BYTES = 600_000;
 
 type ChatRequest = {
-  mode: "ask" | "review";
+  mode: "ask" | "review" | "report";
   messages: Anthropic.Beta.BetaMessageParam[];
 };
 
@@ -55,18 +55,19 @@ export async function POST(request: Request) {
 
   const client = new Anthropic();
   const isReview = body.mode === "review";
+  const isReport = body.mode === "report";
 
   try {
     const response = await client.beta.messages.create({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: isReport ? 4000 : 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       thinking: { type: "adaptive" },
-      output_config: { effort: isReview ? "high" : "medium" },
+      output_config: { effort: isReview ? "high" : isReport ? "low" : "medium" },
       cache_control: { type: "ephemeral" },
-      system: isReview ? REVIEW_SYSTEM_PROMPT : ASSISTANT_SYSTEM_PROMPT,
-      tools: isReview ? undefined : AI_TOOLS,
+      system: isReview ? REVIEW_SYSTEM_PROMPT : isReport ? REPORT_SYSTEM_PROMPT : ASSISTANT_SYSTEM_PROMPT,
+      tools: isReview || isReport ? undefined : AI_TOOLS,
       messages: body.messages,
     });
 

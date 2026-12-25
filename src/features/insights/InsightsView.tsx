@@ -10,6 +10,7 @@ import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { addDays, formatDateKey, getWeekStart } from "@/features/calendar/dateUtils";
 import { reviewTable, saveReview } from "@/features/data/reviews/api";
 import { GoalsCard } from "@/features/goals/GoalsCard";
+import { WeeklyReportCard } from "@/features/insights/WeeklyReportCard";
 import { AssistantChat } from "@/features/insights/AssistantChat";
 import { callAssistant, extractText, type ToolContext } from "@/features/insights/aiClient";
 import { buildDailyMetrics, compareSummaries, findCorrelations, formatMinutes, summarizePeriod, type DailyMetric, type PeriodSummary } from "@/features/insights/dailyMetrics";
@@ -127,6 +128,7 @@ export function InsightsView() {
 
         {view === "overview" ? (
           <>
+            <WeeklyReportCard placement="insights" />
             <section className="os-card insights-summary" aria-label="기간 요약">
               <div className="os-card__head">
                 {periodSelect}
@@ -285,7 +287,7 @@ function ReviewEditor({ context, periodControl, kind, metrics, patterns, periodE
     setIsSaving(true);
     try {
       const base = review ?? emptyReview(kind, periodStart, periodEnd);
-      const saved = await saveReview({ ...base, kind, periodStart, periodEnd, content, title: `${periodStart} ~ ${periodEnd} 회고`, metrics: { summary, patterns } });
+      const saved = await saveReview({ ...base, kind, periodStart, periodEnd, content, title: `${periodStart} ~ ${periodEnd} 회고`, metrics: { ...(base.metrics ?? {}), summary, patterns } });
       if (saved) setReview(saved);
       showToast("회고를 저장했어요.");
     } catch (error) {
