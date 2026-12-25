@@ -1,4 +1,4 @@
-import { addDays } from "@/features/workout/workoutMetrics";
+import { addDays } from "@/features/calendar/dateUtils";
 import type { HabitLogRecord, HabitRecord, TaskItem, TaskRecurrence } from "@/types/domain";
 
 export const RECURRENCE_LABELS: Record<TaskRecurrence, string> = {
@@ -11,7 +11,7 @@ export const RECURRENCE_LABELS: Record<TaskRecurrence, string> = {
 export const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 반복 할 일의 다음 날짜. 완료 시 다음 회차를 만들 때 쓴다. */
-export function getNextOccurrence(task: TaskItem): string | undefined {
+function getNextOccurrence(task: TaskItem): string | undefined {
   if (!task.recurrence) return undefined;
   const from = task.scheduledDate;
   let next: string | undefined;
@@ -55,7 +55,7 @@ export function buildNextRecurringTask(task: TaskItem): TaskItem | undefined {
   };
 }
 
-export function daysBetween(from: string, to: string) {
+function daysBetween(from: string, to: string) {
   return Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86400000);
 }
 

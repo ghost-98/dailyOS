@@ -7,13 +7,13 @@ import { MiniChart } from "@/components/ui/MiniChart";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { confirmAction } from "@/lib/actionGuards";
-import { formatDateKey, getRoundedCurrentTime } from "@/features/calendar/dateUtils";
+import { addDays, formatDateKey, getRoundedCurrentTime, getWeekStart } from "@/features/calendar/dateUtils";
 import { replaceSessionSets, workoutSetTable, workoutTemplateTable } from "@/features/data/workouts/api";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { WORKOUT_TYPE_LABELS, isDistanceType, workoutKind } from "@/features/workout/workoutLabels";
 import { buildWorkoutLog } from "@/features/links/recordLinks";
 import { useRouter } from "next/navigation";
-import { addDays, buildExerciseHistory, findPersonalRecords, formatPace, getWeekStart, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
+import { buildExerciseHistory, findPersonalRecords, formatPace, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
 import { WorkoutSessionEditor, newSet, tempId, type SessionDraft } from "@/features/workout/WorkoutSessionEditor";
 import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
 

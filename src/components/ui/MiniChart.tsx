@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type ChartPoint = { label: string; value: number; detail?: string };
+type ChartPoint = { label: string; value: number; detail?: string };
 
 type MiniChartProps = {
   ariaLabel: string;

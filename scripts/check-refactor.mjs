@@ -65,8 +65,11 @@ assert.equal(isHabitScheduled(habit, '2026-12-24'), false); // 목요일
 assert.equal(habitStreak(habit, [{ id: 'l1', habitId: 'h1', date: '2026-12-23' }, { id: 'l2', habitId: 'h1', date: '2026-12-21' }], '2026-12-24'), 2);
 
 // 운동 지표
-const { estimateOneRepMax, getWeekStart } = load('src/features/workout/workoutMetrics.ts');
+const { estimateOneRepMax } = load('src/features/workout/workoutMetrics.ts');
+const { getWeekStart, formatShortDate } = load('src/features/calendar/dateUtils.ts');
 assert.equal(Math.round(estimateOneRepMax(100, 5)), 117);
+assert.equal(formatShortDate('2026-12-24', '2026-12-25'), '12월 24일 목');
+assert.equal(formatShortDate('2025-01-02', '2026-12-25'), '2025년 1월 2일 목');
 assert.equal(getWeekStart('2026-12-24'), '2026-12-21');
 
 // 인사이트: 취침→기상 수면 계산, 기간 요약

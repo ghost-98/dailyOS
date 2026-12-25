@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { getNaverMapClientId, isNaverMapReady, loadNaverMapScript } from "@/lib/naverMap";
 import type { NaverLatLngBounds, NaverMap, NaverMarker } from "@/lib/naverMap";
 import type { PlaceVerificationStatus } from "@/features/data/places/verificationApi";
-import { getPlaceVerificationQueries } from "@/features/data/places/placeIdentity";
+import { getPlaceVerificationQueries, hasCoordinates } from "@/features/data/places/placeIdentity";
 
 const DEFAULT_CENTER = { latitude: 37.5665, longitude: 126.978 };
 
@@ -198,10 +198,6 @@ function fitVisiblePlaces(map: NaverMap, places: Array<OtherMapPlace & { latitud
   const bounds: NaverLatLngBounds = new window.naver.maps.LatLngBounds();
   places.forEach((place) => bounds.extend(new window.naver!.maps.LatLng(place.latitude, place.longitude)));
   map.fitBounds(bounds, 44);
-}
-
-function hasCoordinates(place: OtherMapPlace): place is OtherMapPlace & { latitude: number; longitude: number } {
-  return typeof place.latitude === "number" && typeof place.longitude === "number";
 }
 
 async function resolvePlaceCoordinates(place: OtherMapPlace) {

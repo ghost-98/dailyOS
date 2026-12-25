@@ -7,13 +7,13 @@ import { MiniChart } from "@/components/ui/MiniChart";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { MOOD_FACES } from "@/components/ui/ScaleInput";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
-import { formatDateKey } from "@/features/calendar/dateUtils";
+import { addDays, formatDateKey, getWeekStart } from "@/features/calendar/dateUtils";
 import { reviewTable, saveReview } from "@/features/data/reviews/api";
 import { AssistantChat } from "@/features/insights/AssistantChat";
 import { callAssistant, extractText, type ToolContext } from "@/features/insights/aiClient";
 import { buildDailyMetrics, compareSummaries, findCorrelations, formatMinutes, summarizePeriod, type DailyMetric, type PeriodSummary } from "@/features/insights/dailyMetrics";
 import { useInsightSources } from "@/features/insights/useInsightSources";
-import { addDays, getWeekStart } from "@/features/workout/workoutMetrics";
+
 import type { ReviewKind, ReviewRecord } from "@/types/domain";
 
 type TrendKey = "mood" | "sleep" | "spend";

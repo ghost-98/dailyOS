@@ -21,7 +21,7 @@ export const mobileNav: NavItem[] = [
 ];
 
 /** 화면 제목과 활성 상태 계산에 쓰는 전체 페이지 목록 */
-export const appPages = [
+const appPages = [
   { key: "day", href: "/m/day", label: "하루" },
   { key: "plan", href: "/m/plan", label: "계획" },
   { key: "workout", href: "/m/workout", label: "운동" },

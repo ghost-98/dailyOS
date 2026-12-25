@@ -47,7 +47,8 @@ export function normalizePlaceName(value?: string) {
   return normalizeText(value).replace(/\s+/g, "").replace(/[^0-9a-z가-힣]/g, "");
 }
 
-export function hasCoordinates(place: PlaceIdentity): place is PlaceIdentity & { latitude: number; longitude: number } {
+/** 좌표가 실제로 있는지(숫자·유한·0,0 아님). 장소·경유지·지도 핀이 함께 쓴다. */
+export function hasCoordinates<T extends { latitude?: number | null; longitude?: number | null }>(place: T): place is T & { latitude: number; longitude: number } {
   return typeof place.latitude === "number" && Number.isFinite(place.latitude)
     && typeof place.longitude === "number" && Number.isFinite(place.longitude)
     && !(place.latitude === 0 && place.longitude === 0);
@@ -62,7 +63,8 @@ function getAddressLocality(address?: string) {
   return tokens.find((token) => /(군|구|읍|면)$/.test(token));
 }
 
-function distanceInMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+/** 두 좌표 사이의 근사 거리(m). 짧은 거리 비교용 평면 근사. */
+export function distanceInMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
   const latitudeDistance = (a.latitude - b.latitude) * 111_320;
   const longitudeDistance = (a.longitude - b.longitude) * 111_320 * Math.cos((a.latitude * Math.PI) / 180);
   return Math.hypot(latitudeDistance, longitudeDistance);

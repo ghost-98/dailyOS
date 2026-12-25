@@ -5,6 +5,7 @@ import { getNaverMapClientId, isNaverMapReady, loadNaverMapScript } from "@/lib/
 import type { NaverLatLng, NaverLatLngBounds, NaverMap, NaverMarker, NaverPolyline } from "@/lib/naverMap";
 import type { PlaceVerificationStatus } from "@/features/data/places/verificationApi";
 import { getPlaceVerificationKey } from "@/components/shared/places/usePlaceVerificationStatuses";
+import { hasCoordinates } from "@/features/data/places/placeIdentity";
 
 type DayRouteStop = {
   address?: string;
@@ -299,10 +300,6 @@ function syncDayRouteMapViewport(map: NaverMap | null, bounds: NaverLatLngBounds
   if (boundsCenter) {
     map.setCenter(boundsCenter);
   }
-}
-
-function hasCoordinates(stop: DayRouteStop): stop is DayRouteStop & { latitude: number; longitude: number } {
-  return typeof stop.latitude === "number" && Number.isFinite(stop.latitude) && typeof stop.longitude === "number" && Number.isFinite(stop.longitude);
 }
 
 const dayRouteGeocodeCache = new Map<string, { latitude: number; longitude: number } | null>();

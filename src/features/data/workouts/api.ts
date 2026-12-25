@@ -1,7 +1,7 @@
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
 import { createUserTable, toNum, toStr } from "@/features/data/shared/userTable";
-import type { ExerciseMeasure, ExerciseRecord, WorkoutSetRecord, WorkoutTemplateItem, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
+import type { WorkoutSetRecord, WorkoutTemplateItem, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
 
 type SetRow = {
   id: string;
@@ -84,12 +84,3 @@ export const workoutTemplateTable = createUserTable<WorkoutTemplateRecord, Templ
   toRow: (record) => ({ name: record.name.trim(), workout_type: record.workoutType, items: record.items, memo: record.memo?.trim() || null }),
 });
 
-type ExerciseRow = { id: string; name: string; muscle_group: string | null; measure: ExerciseMeasure; memo: string | null };
-
-export const exerciseTable = createUserTable<ExerciseRecord, ExerciseRow>({
-  table: "exercises",
-  columns: "id,name,muscle_group,measure,memo",
-  order: [{ column: "name", ascending: true }],
-  fromRow: (row) => ({ id: row.id, name: row.name, muscleGroup: toStr(row.muscle_group), measure: row.measure, memo: toStr(row.memo) }),
-  toRow: (record) => ({ name: record.name.trim(), muscle_group: record.muscleGroup?.trim() || null, measure: record.measure, memo: record.memo?.trim() || null }),
-});

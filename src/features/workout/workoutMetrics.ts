@@ -6,7 +6,7 @@ export function estimateOneRepMax(weightKg?: number, reps?: number) {
   return reps === 1 ? weightKg : Math.round(weightKg * (1 + reps / 30) * 10) / 10;
 }
 
-export function setVolume(set: WorkoutSetRecord) {
+function setVolume(set: WorkoutSetRecord) {
   if (set.isWarmup) return 0;
   return (set.weightKg ?? 0) * (set.reps ?? 0);
 }
@@ -27,7 +27,7 @@ export function formatPace(session: WorkoutSession) {
   return `${Math.floor(seconds / 60)}'${String(Math.round(seconds % 60)).padStart(2, "0")}"/km`;
 }
 
-export type ExerciseHistoryPoint = {
+type ExerciseHistoryPoint = {
   date: string;
   sessionId: string;
   bestOneRepMax?: number;
@@ -75,19 +75,3 @@ export function findPersonalRecords(sessionId: string, sets: WorkoutSetRecord[],
   });
 }
 
-export function getWeekStart(dateKey: string) {
-  const date = new Date(`${dateKey}T00:00:00`);
-  const day = (date.getDay() + 6) % 7; // 월요일 시작
-  date.setDate(date.getDate() - day);
-  return toKey(date);
-}
-
-export function toKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export function addDays(dateKey: string, offset: number) {
-  const date = new Date(`${dateKey}T00:00:00`);
-  date.setDate(date.getDate() + offset);
-  return toKey(date);
-}

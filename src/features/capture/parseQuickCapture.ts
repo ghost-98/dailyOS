@@ -4,7 +4,7 @@
  * 규칙 기반이라 오프라인·무비용으로 동작하고, 결과는 저장 전에 칩으로 보여 준다.
  */
 
-export type QuickCaptureKind = "activity" | "task" | "log" | "weight" | "income";
+type QuickCaptureKind = "activity" | "task" | "log" | "weight" | "income";
 
 export type QuickCaptureDraft = {
   kind: QuickCaptureKind;

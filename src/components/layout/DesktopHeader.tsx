@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 const themeKey = "dailyos-web-theme";
 
-export const desktopPages = [
+const desktopPages = [
   { key: "day", href: "/m/day", label: "하루" },
   { key: "plan", href: "/m/plan", label: "계획" },
   { key: "insights", href: "/m/insights", label: "인사이트" },

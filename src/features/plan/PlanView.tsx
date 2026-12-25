@@ -6,12 +6,12 @@ import { CalendarClock, Check, ChevronDown, ChevronUp, Flag, ListChecks, Minus, 
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { confirmAction } from "@/lib/actionGuards";
-import { formatDateKey } from "@/features/calendar/dateUtils";
+import { addDays, formatDateKey } from "@/features/calendar/dateUtils";
 import { parseQuickCapture } from "@/features/capture/parseQuickCapture";
 import { habitLogTable, habitTable, projectTable } from "@/features/data/planning/api";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { RECURRENCE_LABELS, WEEKDAY_LABELS, buildNextRecurringTask, compareTasks, habitRate, habitStreak, isHabitScheduled, isOpen } from "@/features/plan/planLogic";
-import { addDays } from "@/features/workout/workoutMetrics";
+
 import { dateRange, isAutoHabitLog, mergeHabitLogs } from "@/features/links/recordLinks";
 import type { HabitLogRecord, HabitRecord, ProjectRecord, TaskItem, TaskPriority, TaskRecurrence, TaskStatus } from "@/types/domain";
 

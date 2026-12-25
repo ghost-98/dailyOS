@@ -4,13 +4,13 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { supabase } from "@/lib/supabase";
 import { buildRecordSearchItems } from "@/features/records/search/recordSearchItems";
 import { buildDailyMetrics, findCorrelations, summarizePeriod, type InsightSources } from "@/features/insights/dailyMetrics";
-import { addDays } from "@/features/workout/workoutMetrics";
+import { addDays } from "@/features/calendar/dateUtils";
 import type { WorkoutSetRecord } from "@/types/domain";
 
 type Message = Anthropic.Beta.BetaMessageParam;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
 
-export type ChatResult = { content: ContentBlock[]; stop_reason: string | null; error?: string };
+type ChatResult = { content: ContentBlock[]; stop_reason: string | null; error?: string };
 
 export async function callAssistant(mode: "ask" | "review", messages: Message[]): Promise<ChatResult> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
@@ -43,7 +43,7 @@ function clampRange(input: Record<string, unknown>) {
 const inRange = (date: string, start: string, end: string) => date >= start && date <= end;
 
 /** 도구 실행. 입력은 모델이 만든 값이므로 형식을 검증하고 범위를 제한한다. */
-export function runTool(name: string, rawInput: unknown, context: ToolContext): unknown {
+function runTool(name: string, rawInput: unknown, context: ToolContext): unknown {
   const input = (rawInput && typeof rawInput === "object" ? rawInput : {}) as Record<string, unknown>;
 
   if (name === "get_period_summary") {
@@ -109,7 +109,7 @@ function compact<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== "" && !(Array.isArray(item) && item.length === 0) && !(typeof item === "object" && !Array.isArray(item) && Object.keys(item as object).length === 0))) as Partial<T>;
 }
 
-export type AssistantTurnEvent = { kind: "tool"; name: string; input: unknown } | { kind: "assistant"; content: ContentBlock[] };
+type AssistantTurnEvent = { kind: "tool"; name: string; input: unknown } | { kind: "assistant"; content: ContentBlock[] };
 
 /**
  * 한 질문에 대한 도구 루프. 대화 기록(messages)은 받은 그대로 덧붙이기만 한다(append-only).
