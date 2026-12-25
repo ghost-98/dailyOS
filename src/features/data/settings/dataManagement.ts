@@ -26,6 +26,7 @@ const exportTables = [
   { name: "habit_logs", conflict: "id" },
   { name: "daily_checkins", conflict: "id" },
   { name: "reviews", conflict: "id" },
+  { name: "goals", conflict: "id" },
 ] as const;
 
 const deleteTables = [...exportTables].reverse();

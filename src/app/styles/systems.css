@@ -476,6 +476,33 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
 .on-this-day__items li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .on-this-day__items .os-muted { display: inline-block; min-width: 40px; font-size: 12px; font-variant-numeric: tabular-nums; }
 
+/* 목표 */
+.goals-card .os-text-btn { display: inline-flex; align-items: center; gap: 4px; }
+.goals-card__empty { margin: 0; }
+.goal-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.goal { display: grid; gap: 6px; }
+.goal__line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.goal__line span { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goal__line em { margin-right: 4px; font-style: normal; font-weight: 700; color: var(--text); }
+.goal__bar { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-soft); }
+.goal__bar span { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
+.goal--done .goal__bar span { background: var(--green); }
+.goal--done .goal__line em { color: var(--green); }
+.goal--behind .goal__line em, .goal--over .goal__line em { color: var(--pink); }
+.goal--over .goal__bar span { background: var(--pink); }
+.goals-editor { display: grid; gap: 10px; }
+.goals-editor__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.goals-editor__input { display: inline-flex; align-items: center; gap: 6px; }
+.goals-editor__input input { width: 110px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field-bg, var(--surface-soft)); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.goals-editor__input small { min-width: 24px; color: var(--muted); }
+@media (min-width: 821px) { .goals-editor__input input { border-color: var(--desktop-border); background: var(--desktop-card); } }
+
+/* 주간 회고 알림 */
+.weekly-prompt { display: flex; flex-direction: row; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+.weekly-prompt__icon { flex: 0 0 auto; color: var(--violet); }
+.weekly-prompt__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.weekly-prompt__body strong { font-size: 14px; }
+.weekly-prompt__body small { color: var(--muted); font-size: 12.5px; }
 .ledger-suggest__toggle { justify-self: start; padding-inline: 0; font-size: 12.5px; }
 .ledger-suggest__list { order: 3; display: grid; grid-template-columns: minmax(0, 1fr); box-sizing: border-box; overflow-x: hidden; gap: 4px; width: 100%; max-height: 260px; margin: 0; padding: 8px 0 0; overflow-y: auto; border-top: 1px solid var(--line); list-style: none; font-size: 13px; }
 .ledger-suggest__list li { display: flex; justify-content: space-between; gap: 10px; }
