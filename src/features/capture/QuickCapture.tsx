@@ -8,6 +8,8 @@ import { MOOD_FACES } from "@/components/ui/ScaleInput";
 import { parseQuickCapture, type QuickCaptureDraft } from "@/features/capture/parseQuickCapture";
 import { buildWorkoutFromDraft, routeCapture, routeDestinations, type CaptureRoute } from "@/features/links/recordLinks";
 import { WORKOUT_TYPE_LABELS } from "@/features/workout/workoutLabels";
+import { guessExpenseCategory } from "@/features/ledger/expenseCategory";
+import { EXPENSE_CATEGORY_LABELS } from "@/features/records/format/recordFormatters";
 import type { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 
 type Mutations = ReturnType<typeof useRecordsDataState>["mutations"];
@@ -92,7 +94,7 @@ export function QuickCapture({ date, mutations }: { date: string; mutations: Mut
           {draft.title && draft.kind !== "log" ? <span className="os-chip os-chip--strong">{draft.title}</span> : null}
           {draft.placeName ? <span className="os-chip">📍 {draft.placeName}</span> : null}
           {draft.companions.map((name) => <span className="os-chip" key={name}>👤 {name}</span>)}
-          {draft.amount ? <span className="os-chip">₩{draft.amount.toLocaleString("ko-KR")}</span> : null}
+          {draft.amount ? <span className="os-chip">₩{draft.amount.toLocaleString("ko-KR")}{route === "activity" || route === "task" ? ` · ${EXPENSE_CATEGORY_LABELS[guessExpenseCategory({ activityCategory: draft.category, placeName: draft.placeName, title: draft.title ?? "" })]}` : ""}</span> : null}
           {draft.weightKg ? <span className="os-chip">{draft.weightKg}kg</span> : null}
           {draft.distanceKm ? <span className="os-chip">{draft.distanceKm}km</span> : null}
           {draft.durationMinutes && route === "workout" ? <span className="os-chip">{draft.durationMinutes}분</span> : null}
@@ -114,8 +116,8 @@ async function saveDraft(draft: QuickCaptureDraft, rawText: string, mutations: M
     const saved = await mutations.createWorkout(session);
     const label = session.title || WORKOUT_TYPE_LABELS[session.type];
     showToast({
-      message: `${label} ${session.durationMinutes}분${session.distanceKm ? ` · ${session.distanceKm}km` : ""} 기록을 운동 탭과 타임라인에 남겼어요.`,
-      actionLabel: "운동 탭",
+      message: `${label} ${session.durationMinutes}분${session.distanceKm ? ` · ${session.distanceKm}km` : ""} 기록을 운동과 타임라인에 남겼어요.`,
+      actionLabel: "운동 보기",
       onAction: () => navigate("/m/other?view=workout"),
     });
     return saved;

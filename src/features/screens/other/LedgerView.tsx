@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Metric } from "@/components/ui/Metric";
 import { PeriodFilterSheet } from "@/components/shared/date/PeriodFilterSheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
+import { showErrorToast, showToast } from "@/components/ui/Toast";
+import { guessExpenseCategory } from "@/features/ledger/expenseCategory";
 import { formatDateKey, formatShortDate } from "@/features/calendar/dateUtils";
 import { EXPENSE_CATEGORY_LABELS, INCOME_CATEGORY_LABELS, formatWon, formatWonCompact, getLinkedTargetTypeLabel } from "@/features/records/format/recordFormatters";
 import { createDayRecordHref } from "@/features/records/navigation/recordDeepLink";
@@ -20,7 +22,9 @@ type Entry = { amount: number; category: string; date: string; id: string; sourc
  */
 export function LedgerView() {
   const router = useRouter();
-  const { data, isLoading } = useRecordsDataState();
+  const { data, isLoading, mutations } = useRecordsDataState();
+  const [isRecategorizing, setIsRecategorizing] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const today = formatDateKey(new Date());
   const [period, setPeriod] = useState(() => monthRange(today.slice(0, 7)));
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
@@ -48,6 +52,33 @@ export function LedgerView() {
     }
     return result;
   }, [visible]);
+
+  // 분류 정리: 미분류(기타) 지출 중 제목·활동으로 분류를 짐작할 수 있는 것. 사용자가 누를 때만 적용한다.
+  const suggestions = useMemo(() => {
+    const activities = new Map(data.activities.map((activity) => [activity.id, activity]));
+    return data.expenses.flatMap((expense) => {
+      if (expense.category !== "etc") return [];
+      const activity = expense.targetType === "activity" ? activities.get(expense.targetId) : undefined;
+      const category = guessExpenseCategory({ activityCategory: activity?.category, food: activity?.food, placeName: activity?.placeName, title: expense.title });
+      return category === "etc" ? [] : [{ category, id: expense.id, title: expense.title, date: expense.date }];
+    });
+  }, [data.activities, data.expenses]);
+  const suggestionPreview = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of suggestions) counts.set(EXPENSE_CATEGORY_LABELS[item.category], (counts.get(EXPENSE_CATEGORY_LABELS[item.category]) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, count]) => `${name} ${count}`).join(" · ");
+  }, [suggestions]);
+  const applySuggestions = async () => {
+    setIsRecategorizing(true);
+    try {
+      await mutations.recategorizeExpenses(suggestions.map(({ category, id }) => ({ category, id })));
+      showToast(`${suggestions.length}건의 분류를 정리했어요.`);
+    } catch (error) {
+      showErrorToast(error, "분류를 정리하지 못했어요.");
+    } finally {
+      setIsRecategorizing(false);
+    }
+  };
 
   const monthKey = period.isMonth ? period.start.slice(0, 7) : null;
   const stepMonth = (offset: number) => {
@@ -92,6 +123,24 @@ export function LedgerView() {
           </>
         )}
       </section>
+
+      {suggestions.length > 0 ? (
+        <section className="os-card ledger-suggest" aria-label="분류 정리">
+          <Sparkles aria-hidden className="ledger-suggest__icon" size={18} />
+          <div className="ledger-suggest__body">
+            <strong>“기타” 지출 {suggestions.length}건을 분류할 수 있어요</strong>
+            <span>{suggestionPreview}</span>
+            <button className="os-text-btn ledger-suggest__toggle" onClick={() => setIsPreviewOpen((value) => !value)} type="button">{isPreviewOpen ? "접기" : "어떻게 나뉘는지 보기"}</button>
+          </div>
+          {isPreviewOpen ? (
+            <ul className="ledger-suggest__list">
+              {suggestions.slice(0, 60).map((item) => <li key={item.id}><span>{item.title}</span><b>{EXPENSE_CATEGORY_LABELS[item.category]}</b></li>)}
+              {suggestions.length > 60 ? <li className="os-muted">외 {suggestions.length - 60}건</li> : null}
+            </ul>
+          ) : null}
+          <button className="os-btn os-btn--primary" disabled={isRecategorizing} onClick={() => void applySuggestions()} type="button">{isRecategorizing ? "정리 중" : "정리"}</button>
+        </section>
+      ) : null}
 
       <div className="os-chip-row" role="radiogroup" aria-label="내역 거르기">
         {([["all", "전체"], ["expense", "지출"], ["income", "수입"]] as const).map(([key, label]) => (

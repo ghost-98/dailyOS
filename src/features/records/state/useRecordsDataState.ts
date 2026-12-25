@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { createCalendarEventInDb, deleteCalendarEventFromDb, updateCalendarEventInDb } from "@/features/data/calendar/api";
 import type { CalendarEvent } from "@/features/calendar/data";
-import { createIncomeRecordInDb, deleteIncomeRecordFromDb, fetchExpenseRecordsFromDb, syncLinkedExpenseRecordInDb, updateIncomeRecordInDb } from "@/features/data/ledger/api";
+import { createIncomeRecordInDb, deleteIncomeRecordFromDb, fetchExpenseRecordsFromDb, syncLinkedExpenseRecordInDb, updateExpenseCategoriesInDb, updateIncomeRecordInDb } from "@/features/data/ledger/api";
 import { createWeightRecordInDb, createWorkoutSessionInDb, deleteWorkoutSessionFromDb, updateWorkoutSessionInDb } from "@/features/data/health/api";
 import { createDailyLogInDb, deleteDailyLogFromDb, updateDailyLogInDb } from "@/features/data/logs/api";
 import { createLifeActivityInDb, deleteLifeActivitiesBySourceFromDb, deleteLifeActivityFromDb, updateLifeActivitiesBySourceInDb, updateLifeActivityInDb } from "@/features/data/activities/api";
@@ -13,7 +13,7 @@ import { clearRecordDataSnapshotCache, emptyRecordDataSnapshot, getFreshRecordDa
 import { buildRecordExternalItems } from "@/features/records/state/recordsExternalItems";
 import type { RecordLinkedTarget } from "@/features/records/targets/linkedTarget";
 import { createTaskInDb, deleteTaskFromDb, updateTaskInDb } from "@/features/data/tasks/api";
-import type { DailyLogRecord, IncomeRecord, LifeActivityRecord, LifeMediaUploadInput, LifePhotoRecord, PlanPlace, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
+import type { DailyLogRecord, ExpenseRecord, IncomeRecord, LifeActivityRecord, LifeMediaUploadInput, LifePhotoRecord, PlanPlace, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
 import { enqueueOfflineRecord, isOfflineError, OFFLINE_QUEUE_SYNCED_EVENT, type OfflineRecordOperation } from "@/features/records/offline/offlineRecordQueue";
 
 export function useRecordsDataState() {
@@ -309,6 +309,13 @@ export function useRecordsDataState() {
     setLifeData((current) => ({ ...current, events: current.events.filter((event) => event.id !== activity.sourceId) }));
   };
 
+  /** 지출 분류만 일괄 변경(분류 정리). 다른 값은 건드리지 않는다. */
+  const recategorizeExpenses = async (updates: Array<{ id: string; category: ExpenseRecord["category"] }>) => {
+    await updateExpenseCategoriesInDb(updates);
+    const next = new Map(updates.map((update) => [update.id, update.category]));
+    setLifeData((current) => ({ ...current, expenses: current.expenses.map((expense) => (next.has(expense.id) ? { ...expense, category: next.get(expense.id)! } : expense)) }));
+  };
+
   const refreshExpenses = async () => {
     const nextExpenses = await fetchExpenseRecordsFromDb();
     setLifeData((current) => ({ ...current, expenses: nextExpenses ?? [] }));
@@ -360,6 +367,7 @@ export function useRecordsDataState() {
       deleteActivity,
       deleteDailyLog,
       deleteLifePhoto,
+      recategorizeExpenses,
       saveActivity,
       updateIncome,
       updateEvent,

@@ -130,4 +130,17 @@ assert.equal(workoutLog.length, 2);
 assert.equal(workoutLog[0].sourceActivityId, 'a1');
 assert.equal(workoutLog[0].durationMinutes, 90);
 assert.equal(workoutLog[0].type, 'sports');
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links');
+// 지출 분류 추정
+const { guessExpenseCategory } = load('src/features/ledger/expenseCategory.ts');
+assert.equal(guessExpenseCategory({ title: '점심 김치찌개' }), 'food');
+assert.equal(guessExpenseCategory({ title: '니트 구매', activityCategory: '식사' }), 'shopping');
+assert.equal(guessExpenseCategory({ title: '소곱창 구매' }), 'food');
+assert.equal(guessExpenseCategory({ title: '연극 : 수상한 PT샵' }), 'culture');
+assert.equal(guessExpenseCategory({ title: '11월 데이트 여행통장 입금' }), 'etc');
+assert.equal(guessExpenseCategory({ title: '서울로 이동' }), 'transport');
+assert.equal(guessExpenseCategory({ title: '림밤 구매' }), 'shopping');
+assert.equal(guessExpenseCategory({ title: '집 가는 택시' }), 'transport');
+assert.equal(guessExpenseCategory({ title: '민지랑', activityCategory: '식사' }), 'food');
+assert.equal(guessExpenseCategory({ title: '무언가' }), 'etc');
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category');
