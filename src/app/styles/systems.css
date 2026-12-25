@@ -673,23 +673,6 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
 .workout-last__actions .os-chip { min-height: 26px; padding: 2px 10px; font-size: 12px; }
 .workout-last--first { margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
 
-/* 가계부: 반복 지출 */
-.recurring-card .os-card__head strong { display: inline-flex; align-items: center; gap: 6px; }
-.recurring-card .os-card__head .os-muted { margin-left: auto; margin-right: 8px; font-variant-numeric: tabular-nums; }
-.recurring-card .os-text-btn { display: inline-flex; align-items: center; gap: 4px; }
-.recurring-suggest { display: grid; gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; }
-.recurring-suggest li {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 10px; border-radius: var(--radius-md, 12px); background: var(--surface-strong);
-  font-size: 13px;
-}
-.recurring-suggest small { color: var(--muted); margin-left: 4px; }
-.recurring-suggest__actions { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.recurring-form { display: grid; gap: 10px; }
-.recurring-form select { width: 100%; }
-.recurring-form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.recurring-row--ended { opacity: 0.55; }
-
 /* 계획: 오늘의 집중 */
 .focus-card .os-card__head strong { display: inline-flex; align-items: center; gap: 6px; }
 .focus-list { display: grid; gap: 4px; margin: 2px 0 6px; padding: 0; list-style: none; }

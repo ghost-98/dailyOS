@@ -30,8 +30,7 @@ export function formatWeightMeasurementMeta(measuredAtTime?: string, measuredFas
   return parts.join(" · ");
 }
 
-export function getLinkedTargetTypeLabel(type?: "todo" | "event" | "activity" | "photo" | "daily_log" | "recurring") {
-  if (type === "recurring") return "반복 지출";
+export function getLinkedTargetTypeLabel(type?: "todo" | "event" | "activity" | "photo" | "daily_log") {
   if (type === "todo") return "할 일";
   if (type === "event") return "이벤트";
   if (type === "activity") return "활동";

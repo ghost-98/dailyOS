@@ -295,19 +295,3 @@ export async function updateExpenseCategoriesInDb(updates: Array<{ id: string; c
   }
   return updates.length;
 }
-
-/**
- * 반복 지출 규칙이 만든 지출을 넣는다. 같은 달 지출이 이미 있으면(다른 기기에서 먼저 넣음) 건너뛴다.
- * 돌려주는 값: 새로 넣었으면 기록, 이미 있었으면 "exists".
- */
-export async function insertRecurringExpenseInDb(record: ExpenseRecord): Promise<ExpenseRecord | "exists" | null> {
-  if (!supabase) return null;
-  const userId = await getCurrentUserId();
-  if (!userId) return null;
-  const { data, error } = await supabase.from("expense_records").insert(mapExpenseInsert(record, userId)).select(expenseColumns).single();
-  if (error) {
-    if (error.code === "23505") return "exists";
-    throw error;
-  }
-  return mapExpenseRow(data as ExpenseRow);
-}

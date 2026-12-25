@@ -2,8 +2,6 @@ import { fetchCalendarEventsFromDb } from "@/features/data/calendar/api";
 import type { CalendarEvent } from "@/features/calendar/data";
 import { fetchWeightRecordsFromDb, fetchWorkoutSessionsFromDb } from "@/features/data/health/api";
 import { fetchExpenseRecordsFromDb, fetchIncomeRecordsFromDb } from "@/features/data/ledger/api";
-import { postDueRecurringExpenses } from "@/features/data/ledger/recurring";
-import { formatDateKey } from "@/features/calendar/dateUtils";
 import { fetchDailyLogsFromDb } from "@/features/data/logs/api";
 import { fetchLifeActivitiesFromDb } from "@/features/data/activities/api";
 import { fetchLifePhotosFromDb } from "@/features/data/photos/api";
@@ -44,8 +42,7 @@ export async function loadRecordDataSnapshot(): Promise<RecordDataSnapshot> {
   if (cachedRecordDataSnapshot && Date.now() - recordDataLoadedAt < RECORD_DATA_CACHE_TTL_MS) return cachedRecordDataSnapshot;
   if (!cachedLifeDataPromise) {
     cachedLifeDataPromise = (async () => {
-      // 반복 지출 채우기는 목록 불러오기와 함께 돌리고, 새로 생긴 지출만 뒤에 합친다.
-      const [events, tasks, fetchedExpenses, incomes, activities, dailyLogs, lifePhotos, weights, workouts, postedExpenses] = await Promise.all([
+      const [events, tasks, expenses, incomes, activities, dailyLogs, lifePhotos, weights, workouts] = await Promise.all([
         fetchCalendarEventsFromDb(),
         fetchTasksFromDb(),
         fetchExpenseRecordsFromDb(),
@@ -55,16 +52,13 @@ export async function loadRecordDataSnapshot(): Promise<RecordDataSnapshot> {
         fetchLifePhotosFromDb(),
         fetchWeightRecordsFromDb(),
         fetchWorkoutSessionsFromDb(),
-        postDueRecurringExpenses(formatDateKey(new Date())),
       ]);
-      const knownExpenseIds = new Set((fetchedExpenses ?? []).map((expense) => expense.id));
-      const expenses = [...postedExpenses.filter((expense) => !knownExpenseIds.has(expense.id)), ...(fetchedExpenses ?? [])].sort((a, b) => b.date.localeCompare(a.date));
 
       return {
         activities: activities ?? [],
         dailyLogs: dailyLogs ?? [],
         events: events ?? [],
-        expenses,
+        expenses: expenses ?? [],
         incomes: incomes ?? [],
         lifePhotos: lifePhotos ?? [],
         tasks: tasks ?? [],

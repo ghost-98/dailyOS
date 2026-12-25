@@ -397,25 +397,7 @@ create table if not exists public.expense_records (
   target_id uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  -- recurring: 반복 지출 규칙이 그 달에 만든 지출(target_id는 규칙·달로 정해지는 고정 UUID)
-  constraint expense_records_target_type_check check (target_type in ('schedule', 'todo', 'event', 'activity', 'recurring'))
-);
-
--- 반복 지출: 매달 같은 날 나가는 돈. 결제일이 지나면 앱이 expense_records에 그 달 지출을 만든다.
-create table if not exists public.recurring_expenses (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  title text not null,
-  amount numeric(12, 0) not null check (amount > 0),
-  category text not null default 'etc' check (category in ('food', 'transport', 'shopping', 'housing', 'health', 'culture', 'education', 'etc')),
-  day_of_month smallint not null check (day_of_month between 1 and 31),
-  start_month text not null check (start_month ~ '^[0-9]{4}-[0-9]{2}$'),
-  end_month text check (end_month is null or end_month ~ '^[0-9]{4}-[0-9]{2}$'),
-  last_posted_month text check (last_posted_month is null or last_posted_month ~ '^[0-9]{4}-[0-9]{2}$'),
-  memo text,
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  constraint expense_records_target_type_check check (target_type in ('schedule', 'todo', 'event', 'activity'))
 );
 
 create table if not exists public.income_records (
@@ -574,7 +556,6 @@ create index if not exists habits_user_idx on public.habits(user_id, is_archived
 create index if not exists habit_logs_user_date_idx on public.habit_logs(user_id, log_date desc);
 create index if not exists expense_records_user_date_idx on public.expense_records(user_id, expense_date desc);
 create unique index if not exists expense_records_user_target_unique_idx on public.expense_records(user_id, target_type, target_id) where target_type is not null and target_id is not null;
-create index if not exists recurring_expenses_user_idx on public.recurring_expenses(user_id, day_of_month);
 create index if not exists income_records_user_date_idx on public.income_records(user_id, income_date desc);
 create index if not exists people_user_name_idx on public.people(user_id, name);
 create index if not exists saved_places_user_name_idx on public.saved_places(user_id, name);
@@ -593,7 +574,7 @@ begin
   foreach t in array array[
     'profiles', 'projects', 'tasks', 'calendar_events', 'life_activities', 'daily_logs', 'life_photos',
     'daily_checkins', 'weight_records', 'workout_sessions', 'workout_sets', 'workout_templates', 'exercises',
-    'habits', 'daily_focus', 'expense_records', 'recurring_expenses', 'income_records', 'people', 'saved_places', 'reviews', 'goals'
+    'habits', 'daily_focus', 'expense_records', 'income_records', 'people', 'saved_places', 'reviews', 'goals'
   ] loop
     execute format('drop trigger if exists set_%1$s_updated_at on public.%1$I', t);
     execute format('create trigger set_%1$s_updated_at before update on public.%1$I for each row execute function public.set_updated_at()', t);
@@ -668,7 +649,6 @@ begin
     ['habit_logs', 'habit_logs'],
     ['daily_focus', 'daily focus'],
     ['expense_records', 'expense records'],
-    ['recurring_expenses', 'recurring expenses'],
     ['income_records', 'income records'],
     ['people', 'people'],
     ['saved_places', 'saved places'],

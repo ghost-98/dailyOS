@@ -198,27 +198,8 @@ export type ExpenseRecord = {
   amount: number;
   category: ExpenseCategory;
   memo?: string;
-  /** recurring: 반복 지출 규칙이 그 달에 자동으로 만든 지출 */
-  targetType: "todo" | "event" | "activity" | "recurring";
+  targetType: "todo" | "event" | "activity";
   targetId: string;
-};
-
-/** 매달 같은 날 나가는 돈(월세·구독·통신비). 날이 되면 지출이 자동으로 기록된다. */
-export type RecurringExpenseRecord = {
-  id: string;
-  title: string;
-  amount: number;
-  category: ExpenseCategory;
-  /** 1–31. 그 달에 없는 날(31일 등)은 말일로 맞춘다. */
-  dayOfMonth: number;
-  /** YYYY-MM. 이 달부터 기록한다. */
-  startMonth: string;
-  /** YYYY-MM. 이 달까지 기록한다(해지). */
-  endMonth?: string;
-  /** 마지막으로 지출을 만든 달 YYYY-MM. 지운 지출이 다시 생기지 않게 한다. */
-  lastPostedMonth?: string;
-  memo?: string;
-  isActive: boolean;
 };
 
 export type IncomeCategory = "salary" | "business" | "investment" | "gift" | "refund" | "side" | "etc";

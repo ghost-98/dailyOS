@@ -34,17 +34,6 @@ test("계획: 탭 전환과 오늘의 집중", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("가계부: 반복 지출 카드와 입력 폼", async ({ page }) => {
-  const errors = collectConsoleErrors(page);
-  await open(page, "/m/other?view=ledger");
-  const card = page.getByRole("region", { name: "반복 지출" });
-  await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "추가" }).click();
-  await expect(card.getByPlaceholder("예: 월세, 넷플릭스, 휴대폰 요금")).toBeVisible();
-  await card.getByRole("button", { name: "취소" }).click();
-  expect(errors).toEqual([]);
-});
-
 test("운동: 새 기록에서 종목을 추가하면 지난 기록 안내가 보인다", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await open(page, "/m/other?view=workout");

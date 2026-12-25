@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { createCalendarEventInDb, deleteCalendarEventFromDb, updateCalendarEventInDb } from "@/features/data/calendar/api";
 import type { CalendarEvent } from "@/features/calendar/data";
-import { createIncomeRecordInDb, deleteExpenseRecordFromDb, deleteIncomeRecordFromDb, fetchExpenseRecordsFromDb, syncLinkedExpenseRecordInDb, updateExpenseCategoriesInDb, updateIncomeRecordInDb } from "@/features/data/ledger/api";
+import { createIncomeRecordInDb, deleteIncomeRecordFromDb, fetchExpenseRecordsFromDb, syncLinkedExpenseRecordInDb, updateExpenseCategoriesInDb, updateIncomeRecordInDb } from "@/features/data/ledger/api";
 import { createWeightRecordInDb, createWorkoutSessionInDb, deleteWorkoutSessionFromDb, updateWorkoutSessionInDb } from "@/features/data/health/api";
 import { createDailyLogInDb, deleteDailyLogFromDb, updateDailyLogInDb } from "@/features/data/logs/api";
 import { createLifeActivityInDb, deleteLifeActivitiesBySourceFromDb, deleteLifeActivityFromDb, updateLifeActivitiesBySourceInDb, updateLifeActivityInDb } from "@/features/data/activities/api";
@@ -316,18 +316,6 @@ export function useRecordsDataState() {
     setLifeData((current) => ({ ...current, expenses: current.expenses.map((expense) => (next.has(expense.id) ? { ...expense, category: next.get(expense.id)! } : expense)) }));
   };
 
-  /** 반복 지출처럼 바깥에서 만든 지출을 목록에 더한다. */
-  const addExpenses = (records: ExpenseRecord[]) => {
-    if (records.length === 0) return;
-    setLifeData((current) => ({ ...current, expenses: [...records, ...current.expenses.filter((expense) => !records.some((record) => record.id === expense.id))] }));
-  };
-
-  /** 원본 기록 없이 가계부에만 있는 지출(반복 지출 회차)을 지운다. */
-  const deleteExpense = async (id: string) => {
-    await deleteExpenseRecordFromDb(id);
-    setLifeData((current) => ({ ...current, expenses: current.expenses.filter((expense) => expense.id !== id) }));
-  };
-
   const refreshExpenses = async () => {
     const nextExpenses = await fetchExpenseRecordsFromDb();
     setLifeData((current) => ({ ...current, expenses: nextExpenses ?? [] }));
@@ -380,8 +368,6 @@ export function useRecordsDataState() {
       deleteDailyLog,
       deleteLifePhoto,
       recategorizeExpenses,
-      addExpenses,
-      deleteExpense,
       saveActivity,
       updateIncome,
       updateEvent,
