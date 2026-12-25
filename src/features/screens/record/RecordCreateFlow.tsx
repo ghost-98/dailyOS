@@ -19,7 +19,7 @@ import type { DailyLogRecord, LifeMediaUploadInput, LifePhotoRecord, PlanPlace, 
 import { RecordLinkTargetField } from "@/features/screens/record/components/RecordLinkTargetField";
 import type { RecordLinkTargetOption } from "@/features/screens/record/components/RecordLinkTargetField";
 import type { RecordLinkedTarget } from "@/features/records/targets/linkedTarget";
-import { RecordCreateSheet } from "@/features/screens/record/components/RecordCreateSheet";
+import { FormSection, MoneyInput, RecordCreateSheet, TimeModeSeg } from "@/features/screens/record/components/RecordCreateSheet";
 import { PlanCreateForm } from "@/features/screens/record/forms/PlanCreateForm";
 import { IncomeCreateForm } from "@/features/screens/record/forms/IncomeCreateForm";
 import { SleepWakeCreateForm } from "@/features/screens/record/forms/SleepWakeCreateForm";
@@ -398,13 +398,10 @@ function ActivityCreateForm({
   };
 
   return (
-    <RecordCreateSheet dateLabel={formatFullDate(date)} onClose={onBack} submit={<MobileSheetSubmitButton disabled={!title.trim() || isSaving} onClick={save}>{isSaving ? "저장 중..." : initialActivity ? "수정 저장" : "활동 추가"}</MobileSheetSubmitButton>} title={initialActivity ? "활동 수정" : "활동 추가"}>
-      <div className="record-create-flow__form">
-        <FormField label="날짜">
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </FormField>
+    <RecordCreateSheet dateLabel={formatFullDate(date)} onClose={onBack} submit={<MobileSheetSubmitButton disabled={!title.trim() || isSaving} onClick={save}>{isSaving ? "저장 중..." : initialActivity ? "수정 저장" : "활동 추가"}</MobileSheetSubmitButton>} title={initialActivity ? "활동 수정" : "활동 추가"} sectioned>
+      <FormSection title="무엇을">
         <FormField label="제목">
-          <input autoFocus placeholder="활동 제목" value={title} onChange={(event) => setTitle(event.target.value)} />
+          <input autoFocus placeholder="무엇을 했나요?" value={title} onChange={(event) => setTitle(event.target.value)} />
         </FormField>
         <FormField label="유형">
           <div className="record-create-flow__category-grid" role="list" aria-label="활동 유형">
@@ -439,32 +436,13 @@ function ActivityCreateForm({
             </div>
           ) : null}
         </FormField>
+      </FormSection>
+      <FormSection title="언제">
+        <FormField label="날짜">
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        </FormField>
         <FormField label="시간">
-          <div className="record-create-flow__time-toggle-row" role="group" aria-label="시간 설정">
-            <button
-              aria-pressed={hasTime}
-              className={hasTime ? "planner-option-toggle planner-option-toggle--active" : "planner-option-toggle"}
-              onClick={() => {
-                setHasTime((current) => {
-                  const next = !current;
-                  if (!next) setHasEndTime(false);
-                  return next;
-                });
-              }}
-              type="button"
-            >
-              <span>시간 사용</span>
-            </button>
-            <button
-              aria-pressed={hasTime && hasEndTime}
-              className={hasTime && hasEndTime ? "planner-option-toggle planner-option-toggle--active" : "planner-option-toggle"}
-              disabled={!hasTime}
-              onClick={() => setHasEndTime((current) => !current)}
-              type="button"
-            >
-              <span>종료 시간 사용</span>
-            </button>
-          </div>
+          <TimeModeSeg hasEndTime={hasEndTime} hasTime={hasTime} onChange={(next) => { setHasTime(next.hasTime); setHasEndTime(next.hasEndTime); }} />
           {hasTime ? (
             <div className="record-create-flow__time-grid">
               <label className="record-create-flow__time-field">
@@ -480,6 +458,8 @@ function ActivityCreateForm({
             </div>
           ) : null}
         </FormField>
+      </FormSection>
+      <FormSection title={category === "이동" ? "어디서 어디로 · 누구와" : "어디서 · 누구와"}>
         {category === "이동" ? (
           <div className="record-create-flow__conditional-section">
             <FormField label="출발지">
@@ -507,8 +487,10 @@ function ActivityCreateForm({
         <FormField label="함께한 사람">
           <PeoplePickerField onChange={setCompanions} onCreatePerson={onCreatePerson} people={people} selectedNames={companions} />
         </FormField>
+      </FormSection>
+      <FormSection title="더 남기기">
         <FormField label="지출">
-          <input inputMode="numeric" placeholder="0" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value.replace(/[^\d]/g, ""))} />
+          <MoneyInput onChange={setExpenseAmount} value={expenseAmount} />
         </FormField>
         <FormField label="기분">
           <ScaleInput ariaLabel="활동 기분" labels={MOOD_FACES} onChange={setMood} value={mood} />
@@ -517,7 +499,7 @@ function ActivityCreateForm({
           <textarea placeholder="간단한 메모" value={memo} onChange={(event) => setMemo(event.target.value)} />
         </FormField>
         {message ? <p className="life-health-message">{message}</p> : null}
-      </div>
+      </FormSection>
     </RecordCreateSheet>
   );
 }
@@ -724,13 +706,10 @@ function HealthCreateForm({
       title={initialWorkout ? "운동 수정" : "건강 추가"}
     >
       <div className="record-create-flow__form">
-        {!initialWorkout ? <div className="record-create-flow__mode-switch">
-          <button className={mode === "weight" ? "record-create-flow__mode-switch-item record-create-flow__mode-switch-item--active" : "record-create-flow__mode-switch-item"} onClick={() => setMode("weight")} type="button">
-            몸무게
-          </button>
-          <button className={mode === "running" ? "record-create-flow__mode-switch-item record-create-flow__mode-switch-item--active" : "record-create-flow__mode-switch-item"} onClick={() => setMode("running")} type="button">
-            러닝
-          </button>
+        {!initialWorkout ? <div className="os-seg os-seg--wide" role="radiogroup" aria-label="기록 종류">
+          {([["weight", "몸무게"], ["running", "러닝"]] as const).map(([key, text]) => (
+            <button aria-checked={mode === key} className={mode === key ? "os-seg__item os-seg__item--active" : "os-seg__item"} key={key} onClick={() => setMode(key)} role="radio" type="button">{text}</button>
+          ))}
         </div> : null}
         <FormField label="날짜">
           <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />

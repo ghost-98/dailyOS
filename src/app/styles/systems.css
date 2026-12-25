@@ -508,3 +508,74 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
 .ledger-suggest__list li { display: flex; justify-content: space-between; gap: 10px; }
 .ledger-suggest__list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ledger-suggest__list li b { flex: 0 0 auto; color: var(--muted); font-weight: 600; }
+
+/* ── 기록 입력 폼 (os-* 통일) ─────────────────────────────────────────── */
+.record-form { padding-bottom: 8px; }
+.record-form__head { display: flex; align-items: center; gap: 6px; margin-left: -6px; }
+.record-form__title { display: grid; gap: 1px; min-width: 0; }
+.record-form__title h1 { margin: 0; font-size: 19px; font-weight: 820; letter-spacing: -0.01em; }
+.record-form__title small { color: var(--muted); font-size: 12.5px; }
+.record-form__sections { display: grid; gap: 12px; }
+.record-form__card { gap: 16px; }
+.record-form__card .record-create-flow__form { display: contents; }
+.record-form__section-title { margin: 0 0 -4px; color: var(--muted); font-size: 12.5px; font-weight: 760; letter-spacing: 0.02em; }
+
+.record-form .ui-form-field { gap: 7px; }
+.record-form .ui-form-field__label { color: var(--muted); font-size: 12.5px; font-weight: 700; }
+.record-form .ui-form-field > input,
+.record-form .ui-form-field > select,
+.record-form .ui-form-field > textarea,
+.record-form .record-form__money input,
+.record-form .record-create-flow__category-editor input {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--field-bg, var(--surface-soft));
+  color: var(--text); font: inherit; font-size: 15px; outline: 0; transition: border-color 140ms ease;
+}
+.record-form .ui-form-field > textarea { min-height: 88px; resize: vertical; line-height: 1.5; }
+.record-form .ui-form-field > :is(input, select, textarea):focus,
+.record-form .record-form__money input:focus { border-color: var(--violet); }
+.record-form__money { position: relative; display: block; }
+.record-form__money input { padding-right: 36px !important; text-align: right; font-variant-numeric: tabular-nums; }
+.record-form__money small { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+
+/* 유형·분류 칩 */
+.record-form .record-create-flow__category-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.record-form .record-create-flow__category-item { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-soft); }
+.record-form .record-create-flow__category-item > button { min-height: 30px; padding: 4px 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.record-form .record-create-flow__category-item--active { border-color: var(--line-strong); background: var(--tone-violet-bg-strong); }
+.record-form .record-create-flow__category-item--active > button { font-weight: 720; }
+.record-form .record-create-flow__category-remove { padding: 0 8px 0 0 !important; color: var(--muted) !important; }
+.record-form .record-create-flow__category-add { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; padding: 4px 12px; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.record-form .record-create-flow__category-editor { display: flex; gap: 6px; margin-top: 8px; }
+.record-form .record-create-flow__category-editor button { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 700; }
+
+/* 시간 */
+.record-form .record-create-flow__time-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.record-form .record-create-flow__time-field { display: grid; gap: 5px; padding: 0; border: 0; background: transparent; }
+.record-form .record-create-flow__time-field > span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.record-form .record-create-flow__time-field input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field-bg, var(--surface-soft)); color: var(--text); font: inherit; font-size: 15px; }
+.record-form .record-create-flow__time-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.record-form .planner-option-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-soft); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.record-form .planner-option-toggle--active { border-color: var(--line-strong); background: var(--tone-violet-bg-strong); font-weight: 720; }
+.record-form .planner-option-toggle input { width: auto; min-height: 0; }
+
+/* 조건부 묶음(이동·식사)은 카드 안에서 따로 상자를 만들지 않는다 */
+.record-form .record-create-flow__conditional-section { display: contents; }
+
+/* 저장 버튼: 화면 아래에 붙어 따라온다 */
+.record-form__submit { position: sticky; bottom: calc(var(--bottom-nav-height, 72px) + env(safe-area-inset-bottom) + 8px); z-index: 5; }
+.record-form__submit .mobile-sheet-submit {
+  min-height: 50px; border: 0; border-radius: 14px; background: var(--violet); color: var(--bg);
+  font-size: 15.5px; font-weight: 800; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.record-form__submit .mobile-sheet-submit:disabled { background: color-mix(in srgb, var(--text) 14%, var(--bg)); color: var(--muted); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); opacity: 1; filter: none; }
+.record-form .life-health-message { margin: 0; color: var(--muted); font-size: 13px; }
+
+@media (min-width: 821px) {
+  .record-form { max-width: 640px; margin-inline: auto; }
+  .record-form .ui-form-field > :is(input, select, textarea),
+  .record-form .record-form__money input,
+  .record-form .record-create-flow__time-field input { border-color: var(--desktop-border); }
+  .record-form__submit { bottom: 16px; }
+  .record-form__submit .mobile-sheet-submit { background: var(--desktop-accent, var(--violet)); color: var(--desktop-accent-text, #fff); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
+}
