@@ -7,7 +7,7 @@
 --       기존 운영 DB에 바뀐 부분만 반영하는 SQL은 supabase/patch.sql에 따로 쓴다.
 -- 실행: Supabase Dashboard > SQL Editor에 전체를 붙여 넣고 실행한다.
 --       다시 실행해도 오류 없이 끝나지만, 기존 DB 갱신 용도로는 patch.sql을 쓴다.
--- 기준일: 2026-12-24
+-- 기준일: 2026-12-25
 -- =====================================================================
 
 create extension if not exists "pgcrypto";
@@ -465,6 +465,58 @@ create table if not exists public.reviews (
   unique (user_id, kind, period_start)
 );
 
+-- 목표: 지표마다 하나(운동 횟수·할 일 완료·평균 수면은 주, 지출 예산은 월)
+create table if not exists public.goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  metric text not null check (metric in ('workouts', 'spend', 'sleep', 'tasks')),
+  period text not null check (period in ('week', 'month')),
+  target numeric(12, 1) not null check (target >= 0),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, metric)
+);
+
+-- AI 사용량: 사용자별 하루 요청 수(비용 보호). 직접 쓰지 못하고 consume_ai_quota로만 올린다.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  usage_date date not null,
+  request_count integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, usage_date)
+);
+
+create or replace function public.consume_ai_quota(daily_limit integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  used integer;
+begin
+  if uid is null then
+    return false;
+  end if;
+  insert into public.ai_usage (user_id, usage_date, request_count)
+  values (uid, today, 0)
+  on conflict (user_id, usage_date) do nothing;
+
+  update public.ai_usage
+  set request_count = request_count + 1, updated_at = now()
+  where user_id = uid and usage_date = today and request_count < daily_limit
+  returning request_count into used;
+
+  return used is not null;
+end;
+$$;
+
+revoke all on function public.consume_ai_quota(integer) from public, anon;
+grant execute on function public.consume_ai_quota(integer) to authenticated;
+
 -- =====================================================================
 -- 9. 인덱스
 -- =====================================================================
@@ -511,7 +563,7 @@ begin
   foreach t in array array[
     'profiles', 'projects', 'tasks', 'calendar_events', 'life_activities', 'daily_logs', 'life_photos',
     'daily_checkins', 'weight_records', 'workout_sessions', 'workout_sets', 'workout_templates', 'exercises',
-    'habits', 'expense_records', 'income_records', 'people', 'saved_places', 'reviews'
+    'habits', 'expense_records', 'income_records', 'people', 'saved_places', 'reviews', 'goals'
   ] loop
     execute format('drop trigger if exists set_%1$s_updated_at on public.%1$I', t);
     execute format('create trigger set_%1$s_updated_at before update on public.%1$I for each row execute function public.set_updated_at()', t);
@@ -589,7 +641,8 @@ begin
     ['people', 'people'],
     ['saved_places', 'saved places'],
     ['place_verifications', 'place verifications'],
-    ['reviews', 'reviews']
+    ['reviews', 'reviews'],
+    ['goals', 'goals']
   ] loop
     t := item[1];
     label := item[2];
@@ -613,6 +666,12 @@ $$;
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+-- ai_usage는 본인 사용량을 읽기만 한다(올리기는 consume_ai_quota만).
+alter table public.ai_usage enable row level security;
+drop policy if exists "Users can read own ai usage" on public.ai_usage;
+create policy "Users can read own ai usage" on public.ai_usage for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.ai_usage from authenticated;
 
 -- =====================================================================
 -- 13. 스토리지: 사진·영상 (경로 첫 폴더 = 사용자 id)

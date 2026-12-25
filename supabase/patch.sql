@@ -6,7 +6,7 @@
 --       2) 운영 DB에 적용했으면 이 파일을 비워 아래 "다음 변경" 틀만 남긴다.
 --       3) 기존 데이터를 지우거나 덮어쓰지 않는다. 여러 번 실행해도 결과가 같게 쓴다.
 --
--- 지금은 적용할 변경이 없다. (직전 변경: 2026-12-24 할 일 '안 함' 상태, 운영 DB 적용 완료)
+-- 적용할 변경이 있다: 2026-12-25 목표(goals)·AI 사용량(ai_usage). (직전 변경: 2026-12-24 할 일 '안 함', 적용 완료)
 -- =====================================================================
 
 -- 다음 변경 틀
@@ -16,3 +16,83 @@
 -- -- 적용 상태: 미적용
 -- -- (변경 SQL: add column if not exists / create table if not exists 등 다시 실행해도 안전하게)
 -- -- notify pgrst, 'reload schema';
+
+-- ---------------------------------------------------------------------
+-- 이번 변경: 2026-12-25 목표(goals)와 AI 사용량 상한(ai_usage, consume_ai_quota)
+-- 적용 대상: 2026-12-24 schema.sql 구조
+-- 적용 상태: 미적용
+-- 기존 테이블·데이터는 바꾸지 않는다. 새 테이블과 함수만 추가하며 여러 번 실행해도 안전하다.
+-- ---------------------------------------------------------------------
+
+create table if not exists public.goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  metric text not null check (metric in ('workouts', 'spend', 'sleep', 'tasks')),
+  period text not null check (period in ('week', 'month')),
+  target numeric(12, 1) not null check (target >= 0),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, metric)
+);
+
+drop trigger if exists set_goals_updated_at on public.goals;
+create trigger set_goals_updated_at before update on public.goals for each row execute function public.set_updated_at();
+
+alter table public.goals enable row level security;
+drop policy if exists "Users can read own goals" on public.goals;
+create policy "Users can read own goals" on public.goals for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Users can insert own goals" on public.goals;
+create policy "Users can insert own goals" on public.goals for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "Users can update own goals" on public.goals;
+create policy "Users can update own goals" on public.goals for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Users can delete own goals" on public.goals;
+create policy "Users can delete own goals" on public.goals for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.goals to authenticated;
+
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  usage_date date not null,
+  request_count integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, usage_date)
+);
+
+alter table public.ai_usage enable row level security;
+drop policy if exists "Users can read own ai usage" on public.ai_usage;
+create policy "Users can read own ai usage" on public.ai_usage for select to authenticated using (user_id = auth.uid());
+grant select on public.ai_usage to authenticated;
+revoke insert, update, delete on public.ai_usage from authenticated;
+
+create or replace function public.consume_ai_quota(daily_limit integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  used integer;
+begin
+  if uid is null then
+    return false;
+  end if;
+  insert into public.ai_usage (user_id, usage_date, request_count)
+  values (uid, today, 0)
+  on conflict (user_id, usage_date) do nothing;
+
+  update public.ai_usage
+  set request_count = request_count + 1, updated_at = now()
+  where user_id = uid and usage_date = today and request_count < daily_limit
+  returning request_count into used;
+
+  return used is not null;
+end;
+$$;
+
+revoke all on function public.consume_ai_quota(integer) from public, anon;
+grant execute on function public.consume_ai_quota(integer) to authenticated;
+
+notify pgrst, 'reload schema';
+
