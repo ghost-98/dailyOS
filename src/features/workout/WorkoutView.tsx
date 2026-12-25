@@ -232,7 +232,7 @@ export function WorkoutView() {
                             <span className="os-row__main">
                               <strong>{session.title || WORKOUT_TYPE_LABELS[session.type]}{prs.length ? <Trophy aria-label="개인 기록" className="os-pr" size={13} /> : null}</strong>
                               <small>
-                                {[session.sourceActivityId ? "활동" : session.title ? WORKOUT_TYPE_LABELS[session.type] : "", sessionDurationMinutes(session) ? `${sessionDurationMinutes(session)}분` : "", session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? `${sessionSets.filter((set) => !set.isWarmup).length}세트 · ${sessionVolume(sessionSets).toLocaleString("ko-KR")}kg` : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
+                                {[session.sourceActivityId ? "활동" : session.title ? WORKOUT_TYPE_LABELS[session.type] : "", sessionDurationMinutes(session) ? `${sessionDurationMinutes(session)}분` : "", session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? setSummary(sessionSets) : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
                               </small>
                             </span>
                             <ChevronRight aria-hidden className="os-row__chevron" size={16} />
@@ -388,6 +388,15 @@ function ProgressPanel({ exerciseNames, sessions, sets }: { exerciseNames: strin
       </section>
     </div>
   );
+}
+
+/** 세트 요약: 무게가 있으면 볼륨(kg), 맨몸처럼 무게가 없으면 총 횟수로 보여 준다. */
+function setSummary(sets: WorkoutSetRecord[]) {
+  const working = sets.filter((set) => !set.isWarmup);
+  const volume = sessionVolume(sets);
+  if (volume > 0) return `${working.length}세트 · ${volume.toLocaleString("ko-KR")}kg`;
+  const reps = working.reduce((sum, set) => sum + (set.reps ?? 0), 0);
+  return reps ? `${working.length}세트 · ${reps}회` : `${working.length}세트`;
 }
 
 function currentPath() {

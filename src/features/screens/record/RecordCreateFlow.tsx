@@ -413,19 +413,19 @@ function ActivityCreateForm({
               return (
                 <span className={category === item ? "record-create-flow__category-item record-create-flow__category-item--active" : "record-create-flow__category-item"} key={item}>
                   <button aria-pressed={category === item} onClick={() => setCategory(item)} type="button">{item}</button>
-                  {isCustom ? <button aria-label={`${item} 태그 삭제`} className="record-create-flow__category-remove" onClick={() => void removeCustomCategory(item)} type="button"><X aria-hidden size={11} /></button> : null}
+                  {isCustom ? <button aria-label={`${item} 유형 삭제`} className="record-create-flow__category-remove" onClick={() => void removeCustomCategory(item)} type="button"><X aria-hidden size={11} /></button> : null}
                 </span>
               );
             })}
             <button className="record-create-flow__category-add" onClick={() => setIsCategoryEditorOpen((current) => !current)} type="button">
-              <Plus aria-hidden size={13} /> 태그 추가
+              <Plus aria-hidden size={13} /> 유형 추가
             </button>
           </div>
           {isCategoryEditorOpen ? (
             <div className="record-create-flow__category-editor">
               <input
-                aria-label="새 활동 태그"
-                placeholder="새 태그"
+                aria-label="새 활동 유형"
+                placeholder="새 유형"
                 value={customCategory}
                 onChange={(event) => setCustomCategory(event.target.value)}
                 onKeyDown={(event) => {
