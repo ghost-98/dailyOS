@@ -1,25 +1,30 @@
 # 유지보수 안내
 
-2026-10-09 코드 정리 기준이다. 사용자 기록의 원천은 Supabase의 기존 도메인 테이블이며, 기록 대화 UI에는 데이터 처리나 모델 연결이 없다.
+2026-12-25 정리 기준이다. 사용자 기록의 원천은 Supabase 도메인 테이블이며, 시스템(계획·운동·인사이트)은 같은 기록을 읽는 화면이다.
 
 ## 코드를 읽는 순서
 
-1. `src/app/m/*/page.tsx`: 화면 라우트 진입점.
-2. `src/features/screens/*`: 화면 조합, 폼, 상세 패널.
-3. `src/features/records/state/recordsDataLoader.ts`: 공유 기록 스냅샷과 로딩.
-4. `src/features/records/state/useRecordsDataState.ts`: 화면용 데이터 상태.
-5. `src/features/data/*`: 도메인별 Supabase CRUD.
-6. `src/types/domain.ts`: 공유 도메인 타입.
+1. `src/app/m/*/page.tsx`: 화면 라우트 진입점(얇게 유지).
+2. `src/features/<기능>/*`: 화면과 로직. `screens/`는 하루·기록·검색·보관함·설정 화면 조합.
+3. `src/features/records/state/recordsDataLoader.ts`: 공유 기록 스냅샷(30분 캐시)과 로딩.
+4. `src/features/records/state/useRecordsDataState.ts`: 화면용 데이터 상태와 저장 함수.
+5. `src/features/data/*`: 도메인별 Supabase CRUD. 새 테이블은 `data/shared/userTable.ts`의 `createUserTable`로 만든다.
+6. `src/features/links/recordLinks.ts`: 시스템 사이 자동 연결 규칙(한 줄 입력 분배, 운동 렌즈, 습관 자동 달성).
+7. `src/types/domain.ts`: 공유 도메인 타입.
+
+## 공통 유틸
+
+- 날짜: `features/calendar/dateUtils.ts` (`formatDateKey`, `addDays`, `getWeekStart`, `formatShortDate`)
+- 장소 좌표: `features/data/places/placeIdentity.ts` (`hasCoordinates`, `distanceInMeters`)
+- 표시 형식: `features/records/format/recordFormatters.ts` (`formatWon` 등)
+- 화면 부품: `app/styles/systems.css`의 `os-*` 클래스(카드, 행, 세그먼트, 칩, 지표)
 
 ## 검색 및 사람 조회
 
-- `screens/search/SearchView.tsx`: 탭 전환과 패널 구성.
+- `screens/search/SearchView.tsx`: 키워드 검색과 '물어보기' 링크.
 - `screens/search/KeywordSearchPanel.tsx`: 검색어, 기간, 결과와 하루 상세 이동.
-- `screens/search/RecordConversationPlaceholder.tsx`: 비활성 대화 UI만 렌더링.
 - `records/search/recordSearchItems.ts`: 키워드 검색 인덱스와 표시용 검색 사실 조립.
 - `records/people/recordPeople.ts`: 함께한 사람 파싱과 사람별 기록 집계.
-- `records/format/recordFormatters.ts`: 공통 표시 형식.
-- `app/styles/search.css`: 검색 및 비활성 대화 패널 스타일.
 
 폐기한 `recordsInsights.ts`에는 검색, 사람 집계, 미사용 하루 맥락 조립, 자연어 질문 점수화가 섞여 있었다. 현재는 실제 사용 중인 책임별 모듈로 분리했다. 대형 기록 입력과 하루 상세 모듈은 기존 동작을 유지하며 독립 작업에서 다룬다.
 
