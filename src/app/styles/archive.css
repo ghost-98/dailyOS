@@ -43,8 +43,9 @@
 @media (min-width: 821px) {
   .other-workspace { gap: 16px; }
   .other-workspace .life-other-switcher {
-    justify-self: start;
-    grid-template-columns: repeat(4, auto);
+    justify-self: center;
+    grid-template-columns: none;
+    grid-auto-flow: column;
     gap: 5px;
     margin-bottom: 0;
     background: var(--desktop-card);

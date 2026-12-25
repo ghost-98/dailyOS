@@ -470,3 +470,12 @@ span.os-chip { cursor: default; }
 .os-seg__item { white-space: nowrap; }
 @media (max-width: 820px) { .os-seg--wide .os-seg__item { padding-inline: 6px; } }
 select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 9px center !important; padding-right: 26px !important; }
+
+/* 가계부 렌즈 — 운동 렌즈와 같은 모양(요약 카드 → 거르기 → 날짜별 목록) */
+.os-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.os-stepper strong { min-width: 64px; font-size: 15px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.os-stepper .os-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.ledger-icon { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px; background: var(--surface-soft); color: var(--muted); }
+.ledger-icon--income { color: var(--green); }
+.ledger-amount { flex: 0 0 auto; font-size: 14px; font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledger-amount--income { color: var(--green); }

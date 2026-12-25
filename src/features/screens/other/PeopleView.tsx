@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/ActionButton";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
-import { PanelHeading } from "@/components/ui/PanelHeading";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { confirmAction } from "@/lib/actionGuards";
 import { createPersonInDb, deletePersonFromDb, fetchPeopleFromDb, updatePersonInDb } from "@/features/data/people/api";
@@ -16,6 +15,7 @@ import { useRecordsDataState } from "@/features/records/state/useRecordsDataStat
 import type { PersonRecord } from "@/types/domain";
 import { createDayRecordHref } from "@/features/records/navigation/recordDeepLink";
 import { clearRecordDataSnapshotCache } from "@/features/records/state/recordsDataLoader";
+import { formatShortDate } from "@/features/calendar/dateUtils";
 
 export function PeopleView() {
   const router = useRouter();
@@ -151,20 +151,23 @@ export function PeopleView() {
   return (
     <div className="life-tab-panel">
       <SectionCard className="life-people-list ui-workspace-panel ui-workspace-panel--tall">
-        <PanelHeading
-          actions={(
+        <h2 className="os-visually-hidden">사람</h2>
+        <div className="period-summary-bar">
+          <div className="period-summary-bar__summary">
+            <span>함께한 사람</span>
+            <strong>{people.length}명</strong>
+          </div>
+          <div className="period-summary-bar__actions">
             <IconButton
-              label={isCreateMode ? "사람 목록 닫기" : "사람 추가"}
+              label={isCreateMode ? "사람 추가 닫기" : "사람 추가"}
               onClick={() => (isCreateMode ? closeCreateMode() : setIsCreateMode(true))}
               size="sm"
               tone="soft"
             >
               {isCreateMode ? <X aria-hidden size={16} /> : <Plus aria-hidden size={16} />}
             </IconButton>
-          )}
-          meta={<strong className="life-people-list__count">{people.length}명</strong>}
-          title="사람 목록"
-        />
+          </div>
+        </div>
 
         {isCreateMode ? (
           <div className="life-people-inline-create">
@@ -250,7 +253,7 @@ export function PeopleView() {
                       <b>최근</b>
                       {recentItem?.focusId ? (
                         <button className="life-person-card__record-link" onClick={() => router.push(createDayRecordHref(recentItem.date, recentItem.focusId!))} type="button">
-                          {recentItem.date} · {recentItem.title}
+                          {formatShortDate(recentItem.date)} · {recentItem.title}
                         </button>
                       ) : <p>아직 연결된 활동이 없습니다.</p>}
                     </div>

@@ -70,6 +70,11 @@ const { getWeekStart, formatShortDate } = load('src/features/calendar/dateUtils.
 assert.equal(Math.round(estimateOneRepMax(100, 5)), 117);
 assert.equal(formatShortDate('2026-12-24', '2026-12-25'), '12월 24일 목');
 assert.equal(formatShortDate('2025-01-02', '2026-12-25'), '2025년 1월 2일 목');
+const { formatWonCompact } = load('src/features/records/format/recordFormatters.ts');
+assert.equal(formatWonCompact(12000), '12,000원');
+assert.equal(formatWonCompact(340000), '34만원');
+assert.equal(formatWonCompact(1400300), '140만원');
+assert.equal(formatWonCompact(-283210), '−28.3만원');
 assert.equal(getWeekStart('2026-12-24'), '2026-12-21');
 
 // 인사이트: 취침→기상 수면 계산, 기간 요약
