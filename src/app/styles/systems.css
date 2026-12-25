@@ -465,6 +465,17 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
 .ledger-suggest__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .ledger-suggest__body strong { font-size: 14px; }
 .ledger-suggest__body span { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 작년 오늘 */
+.on-this-day { margin-top: 12px; }
+.on-this-day__more { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; }
+.on-this-day__photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.on-this-day__photos a { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--surface-soft); }
+.on-this-day__photos img { object-fit: cover; }
+.on-this-day__items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.on-this-day__items li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.on-this-day__items .os-muted { display: inline-block; min-width: 40px; font-size: 12px; font-variant-numeric: tabular-nums; }
+
 .ledger-suggest__toggle { justify-self: start; padding-inline: 0; font-size: 12.5px; }
 .ledger-suggest__list { order: 3; display: grid; grid-template-columns: minmax(0, 1fr); box-sizing: border-box; overflow-x: hidden; gap: 4px; width: 100%; max-height: 260px; margin: 0; padding: 8px 0 0; overflow-y: auto; border-top: 1px solid var(--line); list-style: none; font-size: 13px; }
 .ledger-suggest__list li { display: flex; justify-content: space-between; gap: 10px; }

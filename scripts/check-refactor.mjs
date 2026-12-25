@@ -143,4 +143,12 @@ assert.equal(guessExpenseCategory({ title: '집 가는 택시' }), 'transport');
 assert.equal(guessExpenseCategory({ title: '민지랑', activityCategory: '식사' }), 'food');
 assert.equal(guessExpenseCategory({ title: '무언가' }), 'etc');
 
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category');
+// 작년 오늘
+const { findOnThisDay } = load('src/features/memories/memoryLogic.ts');
+const memory = findOnThisDay('2026-12-25', { activities: [{ id: 'x', date: '2024-12-25', title: '크리스마스 파티', startTime: '19:00' }], dailyLogs: [], lifePhotos: [] });
+assert.equal(memory.yearsAgo, 2);
+assert.equal(memory.items[0].text, '크리스마스 파티');
+assert.equal(findOnThisDay('2026-12-25', { activities: [], dailyLogs: [], lifePhotos: [] }), null);
+assert.equal(findOnThisDay('2028-02-29', { activities: [{ id: 'y', date: '2027-02-28', title: 'a' }], dailyLogs: [], lifePhotos: [] }).date, '2027-02-28');
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day');
