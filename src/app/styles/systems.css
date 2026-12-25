@@ -690,3 +690,30 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
 .recurring-form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .recurring-row--ended { opacity: 0.55; }
 
+/* 계획: 오늘의 집중 */
+.focus-card .os-card__head strong { display: inline-flex; align-items: center; gap: 6px; }
+.focus-list { display: grid; gap: 4px; margin: 2px 0 6px; padding: 0; list-style: none; }
+.focus-item {
+  display: grid; grid-template-columns: 18px auto 1fr auto; align-items: center; gap: 10px;
+  min-height: 44px; padding: 4px 4px 4px 6px; border-radius: var(--radius-md, 12px);
+}
+.focus-list--suggest .focus-item { grid-template-columns: 18px 1fr auto; min-height: 36px; }
+.focus-item__num { color: var(--violet); font-size: 13px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.focus-item__title { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.focus-item--done .focus-item__title { color: var(--muted); text-decoration: line-through; }
+.focus-item small.os-chip { min-height: 22px; padding: 1px 8px; font-size: 11px; }
+.focus-card__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.focus-card__cheer { margin: 0 0 4px; color: var(--violet); font-size: 13px; font-weight: 700; }
+.focus-card .os-text-btn { display: inline-flex; align-items: center; gap: 4px; }
+.focus-picker { display: grid; gap: 2px; margin: 6px 0 0; padding: 6px 0 0; list-style: none; border-top: 1px solid var(--line); }
+.focus-picker .os-row small { color: var(--pink); }
+
+/* 계획: 반복 할 일 ↔ 습관 */
+.task-habit-hint {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  padding: 8px 10px; border-radius: var(--radius-md, 12px); background: var(--surface-strong);
+  color: var(--muted); font-size: 12.5px;
+}
+.task-habit-hint b { color: var(--text); }
+.habit-like__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.habit-like__row small { margin-left: 4px; font-size: 12px; }

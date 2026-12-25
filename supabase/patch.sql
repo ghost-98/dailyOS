@@ -6,7 +6,7 @@
 --       2) 운영 DB에 적용했으면 이 파일을 비워 아래 "다음 변경" 틀만 남긴다.
 --       3) 기존 데이터를 지우거나 덮어쓰지 않는다. 여러 번 실행해도 결과가 같게 쓴다.
 --
--- 적용할 변경이 있다: 2026-12-25 목표(goals)·AI 사용량(ai_usage), 2026-12-26 반복 지출(recurring_expenses).
+-- 적용할 변경이 있다: 2026-12-25 목표(goals)·AI 사용량(ai_usage), 2026-12-26 반복 지출(recurring_expenses)·오늘의 집중(daily_focus).
 --   (직전 변경: 2026-12-24 할 일 '안 함', 적용 완료) 위에서부터 차례로 한 번에 실행하면 된다.
 -- =====================================================================
 
@@ -144,3 +144,35 @@ alter table public.expense_records add constraint expense_records_target_type_ch
 
 notify pgrst, 'reload schema';
 
+-- ---------------------------------------------------------------------
+-- 이번 변경: 2026-12-26 오늘의 집중(daily_focus)
+-- 적용 대상: 2026-12-25 schema.sql 구조
+-- 적용 상태: 미적용
+-- 새 테이블만 추가한다. 여러 번 실행해도 안전하다.
+-- ---------------------------------------------------------------------
+
+create table if not exists public.daily_focus (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  focus_date date not null,
+  task_ids text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, focus_date)
+);
+
+drop trigger if exists set_daily_focus_updated_at on public.daily_focus;
+create trigger set_daily_focus_updated_at before update on public.daily_focus for each row execute function public.set_updated_at();
+
+alter table public.daily_focus enable row level security;
+drop policy if exists "Users can read own daily focus" on public.daily_focus;
+create policy "Users can read own daily focus" on public.daily_focus for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Users can insert own daily focus" on public.daily_focus;
+create policy "Users can insert own daily focus" on public.daily_focus for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "Users can update own daily focus" on public.daily_focus;
+create policy "Users can update own daily focus" on public.daily_focus for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Users can delete own daily focus" on public.daily_focus;
+create policy "Users can delete own daily focus" on public.daily_focus for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.daily_focus to authenticated;
+
+notify pgrst, 'reload schema';

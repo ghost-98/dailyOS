@@ -370,6 +370,17 @@ create table if not exists public.habit_logs (
   unique (habit_id, log_date)
 );
 
+-- 오늘의 집중: 날짜마다 꼭 끝낼 할 일 최대 3개(할 일 id 목록)
+create table if not exists public.daily_focus (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  focus_date date not null,
+  task_ids text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, focus_date)
+);
+
 -- =====================================================================
 -- 6. 돈: 지출(활동·계획에서 파생), 수입
 -- =====================================================================
@@ -582,7 +593,7 @@ begin
   foreach t in array array[
     'profiles', 'projects', 'tasks', 'calendar_events', 'life_activities', 'daily_logs', 'life_photos',
     'daily_checkins', 'weight_records', 'workout_sessions', 'workout_sets', 'workout_templates', 'exercises',
-    'habits', 'expense_records', 'recurring_expenses', 'income_records', 'people', 'saved_places', 'reviews', 'goals'
+    'habits', 'daily_focus', 'expense_records', 'recurring_expenses', 'income_records', 'people', 'saved_places', 'reviews', 'goals'
   ] loop
     execute format('drop trigger if exists set_%1$s_updated_at on public.%1$I', t);
     execute format('create trigger set_%1$s_updated_at before update on public.%1$I for each row execute function public.set_updated_at()', t);
@@ -655,6 +666,7 @@ begin
     ['exercises', 'exercises'],
     ['habits', 'habits'],
     ['habit_logs', 'habit_logs'],
+    ['daily_focus', 'daily focus'],
     ['expense_records', 'expense records'],
     ['recurring_expenses', 'recurring expenses'],
     ['income_records', 'income records'],

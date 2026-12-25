@@ -219,4 +219,21 @@ const candidates = recurring.findRecurringCandidates(subs, []);
 assert.deepEqual(candidates.map((item) => [item.title, item.category, item.dayOfMonth]), [['모임비', 'etc', 1], ['넷플릭스', 'culture', 5]]);
 assert.deepEqual(recurring.findRecurringCandidates(subs, [{ ...rent, title: '넷플릭스' }]).map((item) => item.title), ['모임비']);
 
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names, weekly report, workout last sets, recurring expenses');
+// 오늘의 집중 · 반복 할 일 → 습관
+const focusLogic = load('src/features/plan/focusLogic.ts');
+const planLogic = load('src/features/plan/planLogic.ts');
+const t = (id, extra = {}) => ({ id, title: id, status: 'todo', priority: 'normal', scheduledDate: '2026-12-26', deferredCount: 0, ...extra });
+const focusTasks = [t('a'), t('b', { priority: 'high' }), t('c', { deferredCount: 3 }), t('d', { scheduledDate: '2026-12-27' }), t('e', { status: 'done' }), t('f', { parentTaskId: 'a' }), t('g', { priority: 'low' })];
+assert.deepEqual(focusLogic.suggestFocus(focusTasks, '2026-12-26').map((task) => task.id), ['b', 'c', 'a']);
+assert.deepEqual(focusLogic.suggestFocus(focusTasks, '2026-12-26', ['g']).map((task) => task.id), ['g', 'b', 'c']);
+assert.deepEqual(focusLogic.resolveFocus(['b', 'zz', 'a'], focusTasks).map((task) => task.id), ['b', 'a']);
+const water = (id, extra) => t(id, { title: '물 2L', recurrence: 'weekdays', ...extra });
+const series = [water('w1', { status: 'done', scheduledDate: '2026-12-22' }), water('w2', { status: 'done', scheduledDate: '2026-12-23' }), water('w3', {}), t('rent', { title: '월세', recurrence: 'monthly' }), t('report', { title: '주간 보고', recurrence: 'weekly', recurrenceDays: [5], expenseAmount: 1000 })];
+assert.deepEqual(planLogic.findHabitLikeTasks(series, []).map((item) => [item.task.id, item.doneCount]), [['w3', 2]]);
+assert.equal(planLogic.findHabitLikeTasks(series, [{ id: 'h', name: '물 2L', isArchived: false }]).length, 0);
+const conversion = planLogic.planHabitConversion(series[2], series);
+assert.deepEqual(conversion.habit, { name: '물 2L', scheduleDays: [1, 2, 3, 4, 5], targetPerWeek: 5 });
+assert.deepEqual(conversion.logDates, ['2026-12-22', '2026-12-23']);
+assert.deepEqual(conversion.openTaskIds, ['w3']);
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names, weekly report, workout last sets, recurring expenses, today focus, habit conversion');
