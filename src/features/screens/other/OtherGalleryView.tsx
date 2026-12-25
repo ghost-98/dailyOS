@@ -7,6 +7,7 @@ import { PeriodFilterSheet } from "@/components/shared/date/PeriodFilterSheet";
 import { PeriodSummaryBar } from "@/components/shared/date/PeriodSummaryBar";
 import { SlideUpSheet } from "@/components/shared/sheets/SlideUpSheet";
 import { IconButton } from "@/components/ui/IconButton";
+import { formatShortDate } from "@/features/calendar/dateUtils";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { DayPhotoDetail } from "@/features/screens/day/details/photos/DayPhotoDetail";
 import { OtherTabShell } from "@/features/screens/other/components/OtherTabShell";
@@ -45,11 +46,11 @@ export function OtherGalleryView() {
         <>
           <div className="other-gallery-grid">
             {pagedPhotos.map((photo) => (
-              <button aria-label={`${photo.date} 사진 보기`} key={photo.id} onClick={() => setSelectedPhoto(photo)} type="button">
+              <button aria-label={`${formatShortDate(photo.date)} 사진 보기`} key={photo.id} onClick={() => setSelectedPhoto(photo)} type="button">
                 {photo.fileUrl ? (
                   photo.mimeType?.startsWith("video/") ? <video muted src={photo.fileUrl} /> : <Image alt={photo.caption || photo.fileName} fill sizes="(max-width: 720px) 25vw, 180px" src={photo.fileUrl} unoptimized />
                 ) : <Camera aria-hidden size={24} />}
-                <span>{photo.date}</span>
+                <span>{Number(photo.date.slice(5, 7))}/{Number(photo.date.slice(8))}</span>
               </button>
             ))}
           </div>

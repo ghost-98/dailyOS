@@ -105,4 +105,3 @@ export function createUserTable<TRecord extends { id: string }, TRow extends Row
 
 export const toNum = (value: unknown) => (value === null || value === undefined || value === "" ? undefined : Number(value));
 export const toStr = (value: unknown) => (value === null || value === undefined || value === "" ? undefined : String(value));
-export const isTempId = (id: string) => !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id);

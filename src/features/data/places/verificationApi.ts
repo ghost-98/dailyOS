@@ -1,6 +1,6 @@
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
-import { getPlaceVerificationQueries, hasCoordinates, normalizeAddress, normalizePlaceName, type PlaceIdentity } from "@/features/data/places/placeIdentity";
+import { distanceInMeters, getPlaceVerificationQueries, hasCoordinates, normalizeAddress, normalizePlaceName, type PlaceIdentity } from "@/features/data/places/placeIdentity";
 import type { PlaceRecord } from "@/types/domain";
 
 export type PlaceVerificationStatus = "checking" | "error" | "unverified" | "verified";
@@ -18,7 +18,7 @@ type PlaceVerificationRow = {
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_QUERY_BATCH_SIZE = 100;
 
-export function isMissingPlaceVerificationTable(errorCode?: string) {
+function isMissingPlaceVerificationTable(errorCode?: string) {
   return errorCode === "42P01" || errorCode === "PGRST205";
 }
 
@@ -96,13 +96,6 @@ function findMatchingPlace(target: PlaceVerificationTarget, candidates: PlaceRec
 function hasSpecificAddress(address?: string) {
   const normalized = normalizeAddress(address);
   return normalized.split(/\s+/).length >= 2 && /(?:시|군|구|읍|면|동|로|길)/.test(normalized);
-}
-
-function distanceInMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
-  const latitudeDistance = (a.latitude - b.latitude) * 111_320;
-  const longitudeScale = Math.cos((a.latitude * Math.PI) / 180);
-  const longitudeDistance = (a.longitude - b.longitude) * 111_320 * longitudeScale;
-  return Math.hypot(latitudeDistance, longitudeDistance);
 }
 
 export function isFreshPlaceVerification(checkedAt: string) {

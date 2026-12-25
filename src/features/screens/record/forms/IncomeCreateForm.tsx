@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { MobileSheetSubmitButton } from "@/components/ui/MobileSheetSubmitButton";
 import { formatFullDate } from "@/features/calendar/dateUtils";
-import { RecordCreateSheet } from "@/features/screens/record/components/RecordCreateSheet";
+import { MoneyInput, RecordCreateSheet } from "@/features/screens/record/components/RecordCreateSheet";
 import type { IncomeCategory, IncomeRecord } from "@/types/domain";
 
 const INCOME_CATEGORIES: Array<{ label: string; value: IncomeCategory }> = [
@@ -64,7 +64,7 @@ export function IncomeCreateForm({ defaultDate, initialRecord, onBack, onDone, o
     >
       <FormField label="날짜"><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField>
       <FormField label="항목"><input autoFocus placeholder="예: 월급, 환급금" value={title} onChange={(event) => setTitle(event.target.value)} /></FormField>
-      <FormField label="금액"><input inputMode="numeric" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d]/g, ""))} /></FormField>
+      <FormField label="금액"><MoneyInput onChange={setAmount} value={amount} /></FormField>
       <FormField label="분류">
         <div className="record-create-flow__category-grid" role="list" aria-label="수입 분류">
           {INCOME_CATEGORIES.map((item) => (

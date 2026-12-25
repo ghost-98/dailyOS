@@ -3,7 +3,7 @@
  * 원천 기록을 날짜별 확정 지표로 바꾼다. AI는 원본 행이 아니라 이 지표를 읽고 해석만 한다.
  */
 import { parseCompanions } from "@/features/records/people/recordPeople";
-import { addDays } from "@/features/workout/workoutMetrics";
+import { addDays } from "@/features/calendar/dateUtils";
 import type { RecordDataSnapshot } from "@/features/records/state/recordsDataLoader";
 import type { DailyCheckinRecord, HabitLogRecord, HabitRecord } from "@/types/domain";
 import { isHabitScheduled } from "@/features/plan/planLogic";
@@ -198,7 +198,7 @@ export function summarizePeriod(metrics: DailyMetric[]): PeriodSummary {
   };
 }
 
-export type Correlation = {
+type Correlation = {
   id: string;
   sentence: string;
   effect: number;

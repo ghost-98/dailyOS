@@ -28,6 +28,3 @@ export function hasLifeOsSchema(): Promise<boolean> {
   return schemaPromise;
 }
 
-export function resetSchemaStatus() {
-  schemaPromise = null;
-}

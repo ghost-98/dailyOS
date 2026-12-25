@@ -4,15 +4,15 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { supabase } from "@/lib/supabase";
 import { buildRecordSearchItems } from "@/features/records/search/recordSearchItems";
 import { buildDailyMetrics, findCorrelations, summarizePeriod, type InsightSources } from "@/features/insights/dailyMetrics";
-import { addDays } from "@/features/workout/workoutMetrics";
+import { addDays } from "@/features/calendar/dateUtils";
 import type { WorkoutSetRecord } from "@/types/domain";
 
 type Message = Anthropic.Beta.BetaMessageParam;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
 
-export type ChatResult = { content: ContentBlock[]; stop_reason: string | null; error?: string };
+type ChatResult = { content: ContentBlock[]; stop_reason: string | null; error?: string };
 
-export async function callAssistant(mode: "ask" | "review", messages: Message[]): Promise<ChatResult> {
+export async function callAssistant(mode: "ask" | "review" | "report", messages: Message[]): Promise<ChatResult> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
   if (!session) throw new Error("로그인이 필요합니다.");
   const response = await fetch("/api/ai/chat", {
@@ -21,33 +21,40 @@ export async function callAssistant(mode: "ask" | "review", messages: Message[])
     body: JSON.stringify({ mode, messages }),
   });
   const payload = (await response.json()) as ChatResult & { error?: string };
-  if (!response.ok) throw new Error(payload.error ?? `AI 요청 실패 (${response.status})`);
+  if (!response.ok) throw new AssistantError(payload.error ?? `AI 요청 실패 (${response.status})`, response.status);
   return payload;
+}
+
+/** AI 요청 실패. status 503은 서버에 AI 키가 없는 경우다. */
+export class AssistantError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 export type ToolContext = InsightSources & { workoutSets: WorkoutSetRecord[] };
 
 const MAX_DAYS = 92;
 
-function clampRange(input: Record<string, unknown>) {
+function clampRange(input: Record<string, unknown>, maxDays = MAX_DAYS) {
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   let end = isDate(input.end_date) ? input.end_date : todayKey;
   let start = isDate(input.start_date) ? input.start_date : addDays(end, -29);
   if (start > end) [start, end] = [end, start];
-  if (addDays(start, MAX_DAYS - 1) < end) start = addDays(end, -(MAX_DAYS - 1));
+  if (addDays(start, maxDays - 1) < end) start = addDays(end, -(maxDays - 1));
   return { start, end };
 }
 
 const inRange = (date: string, start: string, end: string) => date >= start && date <= end;
 
 /** 도구 실행. 입력은 모델이 만든 값이므로 형식을 검증하고 범위를 제한한다. */
-export function runTool(name: string, rawInput: unknown, context: ToolContext): unknown {
+function runTool(name: string, rawInput: unknown, context: ToolContext): unknown {
   const input = (rawInput && typeof rawInput === "object" ? rawInput : {}) as Record<string, unknown>;
 
   if (name === "get_period_summary") {
-    const { start, end } = clampRange(input);
+    const { start, end } = clampRange(input, 366);
     return summarizePeriod(buildDailyMetrics(context, start, end));
   }
 
@@ -109,7 +116,7 @@ function compact<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== "" && !(Array.isArray(item) && item.length === 0) && !(typeof item === "object" && !Array.isArray(item) && Object.keys(item as object).length === 0))) as Partial<T>;
 }
 
-export type AssistantTurnEvent = { kind: "tool"; name: string; input: unknown } | { kind: "assistant"; content: ContentBlock[] };
+type AssistantTurnEvent = { kind: "tool"; name: string; input: unknown } | { kind: "assistant"; content: ContentBlock[] };
 
 /**
  * 한 질문에 대한 도구 루프. 대화 기록(messages)은 받은 그대로 덧붙이기만 한다(append-only).

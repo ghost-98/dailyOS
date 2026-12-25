@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { AlertTriangle, CheckCircle2, Database, Download, ExternalLink, LogOut, Mail, Save, ScanSearch, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, Download, ExternalLink, FileSpreadsheet, LogOut, Mail, Save, ScanSearch, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOutDailyOS, useDailyOSUser } from "@/components/auth/AuthGate";
@@ -10,7 +10,7 @@ import { FormField } from "@/components/ui/FormField";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { confirmAction } from "@/lib/actionGuards";
 import { supabase } from "@/lib/supabase";
-import { deleteDailyOSData, downloadDailyOSExport, exportDailyOSData, importDailyOSData } from "@/features/data/settings/dataManagement";
+import { deleteDailyOSData, downloadDailyOSCsv, downloadDailyOSExport, exportDailyOSData, importDailyOSData } from "@/features/data/settings/dataManagement";
 import { inspectDataIntegrity, repairDataIntegrity } from "@/features/data/settings/dataIntegrity";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { clearRecordDataSnapshotCache } from "@/features/records/state/recordsDataLoader";
@@ -76,6 +76,20 @@ export function SettingsView() {
     } catch (error) {
       console.error("Failed to export dailyOS data", error);
       setDataMessage(error instanceof Error ? error.message : "데이터 내보내기에 실패했습니다.");
+    } finally {
+      setIsManagingData(false);
+    }
+  };
+
+  const exportCsv = async () => {
+    setIsManagingData(true);
+    setDataMessage("");
+    try {
+      downloadDailyOSCsv(await exportDailyOSData());
+      setDataMessage("엑셀에서 열 수 있는 CSV를 내려받았습니다.");
+    } catch (error) {
+      console.error("Failed to export dailyOS csv", error);
+      setDataMessage(error instanceof Error ? error.message : "CSV 내보내기에 실패했습니다.");
     } finally {
       setIsManagingData(false);
     }
@@ -181,7 +195,11 @@ export function SettingsView() {
           </div>
           <ActionButton disabled={isManagingData} onClick={() => void exportData()} variant="secondary">
             <Download aria-hidden size={16} />
-            데이터 내보내기
+            백업 파일 내려받기
+          </ActionButton>
+          <ActionButton disabled={isManagingData} onClick={() => void exportCsv()} variant="secondary">
+            <FileSpreadsheet aria-hidden size={16} />
+            표로 내려받기 (CSV)
           </ActionButton>
           <ActionButton disabled={isManagingData} onClick={() => importInputRef.current?.click()} variant="secondary">
             <Upload aria-hidden size={16} />
@@ -193,7 +211,7 @@ export function SettingsView() {
             계정 데이터 삭제
           </ActionButton>
           {dataMessage ? <p className="settings-message">{dataMessage}</p> : null}
-          <p className="settings-hint">사진 원본은 백업에 포함되지 않습니다.</p>
+          <p className="settings-hint">백업 파일(JSON)은 다시 가져오기용, CSV는 엑셀·시트에서 보기용이에요. 사진 원본은 포함되지 않습니다.</p>
         </SectionCard>
 
         <SectionCard className="settings-card settings-integrity-card">

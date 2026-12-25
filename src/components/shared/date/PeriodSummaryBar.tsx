@@ -13,8 +13,8 @@ type PeriodSummaryBarProps = {
 
 export function PeriodSummaryBar({ actions, count, countUnit, endDate, onOpenPeriod, startDate }: PeriodSummaryBarProps) {
   const periodLabel = startDate || endDate
-    ? `${startDate || "처음"} ~ ${endDate || "현재"}`
-    : "전체";
+    ? `${startDate ? shortDate(startDate) : "처음"} – ${endDate ? shortDate(endDate) : "지금"}`
+    : "전체 기간";
 
   return (
     <div className="period-summary-bar">
@@ -30,4 +30,11 @@ export function PeriodSummaryBar({ actions, count, countUnit, endDate, onOpenPer
       </div>
     </div>
   );
+}
+
+/** "2026-12-01" → "12/1", 올해가 아니면 "25/12/1" */
+function shortDate(dateKey: string) {
+  const [year, month, day] = dateKey.split("-");
+  const label = `${Number(month)}/${Number(day)}`;
+  return year === String(new Date().getFullYear()) ? label : `${year.slice(2)}/${label}`;
 }

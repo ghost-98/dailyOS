@@ -31,7 +31,7 @@ export function isWorkoutActivity(activity: LifeActivityRecord) {
 }
 
 /** 운동 화면에서 쓰는 한 줄. 활동에서 온 항목은 sourceActivityId로 원본 활동을 가리킨다. */
-export type WorkoutLogEntry = WorkoutSession & { sourceActivityId?: string };
+type WorkoutLogEntry = WorkoutSession & { sourceActivityId?: string };
 
 function minutesBetween(start?: string, end?: string) {
   if (!start || !end) return 0;
@@ -41,7 +41,7 @@ function minutesBetween(start?: string, end?: string) {
   return diff > 0 ? diff : diff < 0 ? diff + 24 * 60 : 0;
 }
 
-export function activityToWorkoutEntry(activity: LifeActivityRecord): WorkoutLogEntry {
+function activityToWorkoutEntry(activity: LifeActivityRecord): WorkoutLogEntry {
   const minutes = minutesBetween(activity.startTime, activity.endTime);
   const type = detectWorkoutType(`${activity.title} ${activity.memo ?? ""}`) ?? "etc";
   return {
@@ -119,7 +119,7 @@ function diffMinutes(start: string, end: string) {
 
 /* ---------- 습관 자동 달성 ---------- */
 
-export type HabitSources = {
+type HabitSources = {
   activities: LifeActivityRecord[];
   dailyLogs: DailyLogRecord[];
   workouts: WorkoutSession[];

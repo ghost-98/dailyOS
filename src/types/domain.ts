@@ -105,6 +105,17 @@ export type ReviewRecord = {
   updatedAt?: string;
 };
 
+/** 목표: 운동 횟수(주), 지출 예산(월), 평균 수면(주), 할 일 완료(주) */
+export type GoalMetric = "workouts" | "spend" | "sleep" | "tasks";
+
+export type GoalRecord = {
+  id: string;
+  metric: GoalMetric;
+  period: "week" | "month";
+  target: number;
+  isActive: boolean;
+};
+
 export type ExerciseMeasure = "weight_reps" | "reps" | "time" | "distance";
 
 export type ExerciseRecord = {

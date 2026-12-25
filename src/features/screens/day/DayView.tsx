@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation";
 import { QuickCapture } from "@/features/capture/QuickCapture";
 import { buildNextRecurringTask } from "@/features/plan/planLogic";
 import { DailyCheckinCard } from "@/features/checkin/DailyCheckinCard";
+import { OnThisDay } from "@/features/memories/OnThisDay";
+import { WeeklyReviewPrompt } from "@/features/goals/WeeklyReviewPrompt";
+import { WeeklyReportCard } from "@/features/insights/WeeklyReportCard";
 
 type DayViewProps = {
   initialDate?: string;
@@ -105,8 +108,11 @@ function DayDataRouter({ initialDate, initialFocusId }: DayViewProps) {
           <div className="day-top-stack">
             <QuickCapture date={date} mutations={mutations} />
             <DailyCheckinCard date={date} />
+            <WeeklyReportCard date={date} placement="day" />
+            <WeeklyReviewPrompt date={date} />
           </div>
         )}
+        renderDayBottom={(date) => <OnThisDay date={date} />}
       />
     </div>
   );

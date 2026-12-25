@@ -89,7 +89,6 @@
   display: grid;
 }
 
-
 .eyebrow {
   margin: 0 0 var(--eyebrow-gap);
   color: var(--violet);
@@ -97,18 +96,6 @@
   font-weight: 850;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-}
-
-.header-action {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  padding: 0 16px;
 }
 
 .section-card {
@@ -133,41 +120,6 @@
 
 .card-title svg {
   color: var(--muted);
-}
-
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
-}
-
-.section-heading button {
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-weight: 800;
-}
-
-.section-heading > div:first-child {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.section-heading h2,
-.section-heading h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 1.1rem;
-  font-weight: 820;
-  line-height: 1.2;
-}
-
-.section-heading > strong {
-  color: var(--green);
-  font-size: 14px;
 }
 
 .badge {

@@ -1,24 +1,25 @@
 # dailyOS Architecture
 
-이 문서는 2026-12-24 기준 dailyOS의 현재 구조와 변경 기준을 정리한다.
+이 문서는 2026-12-25 기준 dailyOS의 현재 구조와 변경 기준을 정리한다.
 
 ## 제품 구조
 
 dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다음 흐름으로 읽는 것이 가장 정확하다.
 
 1. **입력 계층**
-   - 하루 화면의 한 줄 입력(`features/capture`)과 하루 체크인(`features/checkin`)
+   - 한 줄 입력(`features/capture`)과 오늘 기분(`features/checkin`)
    - 활동, 할 일, 이벤트, 기록, 건강, 사진, 수입 상세 입력
    - 모바일 경로: `/m/day`, `/m/record`
 2. **시스템 계층**
    - 계획: 할 일·프로젝트·반복·하위 할 일·습관 (`features/plan`, `/m/plan`)
-   - 운동: 세션·세트·루틴·운동 종목·PR·추이 (`features/workout`, `/m/workout`)
+   - 운동: 맨몸·러닝·웨이트·기타 세션, 세트, 루틴, PR, 추이 (`features/workout`, 보관함의 운동 렌즈 `/m/other?view=workout`)
+   - 렌즈 규칙: 카테고리가 '운동'인 활동은 운동 기록으로도 읽는다(`features/links/recordLinks.ts`의 `buildWorkoutLog`)
 3. **조회·해석 계층**
    - 하루 타임라인과 상세 패널, 키워드 검색
    - 인사이트: 통계 계층 → 패턴 → 회고 → 기록 비서 (`features/insights`, `/m/insights`)
    - 모바일 경로: `/m/day`, `/m/insights`, `/m/search`
 4. **보조 관리 계층**
-   - 사람, 가계부, 지도, 사진 묶음 조회
+   - 보관함 렌즈: 사람, 가계부, 운동, 지도, 사진
    - 설정, 백업, 데이터 삭제
    - 모바일 경로: `/m/other`, `/m/settings`
 
@@ -31,7 +32,8 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 - 활동: 실제로 한 행동
 - 할 일·이벤트: 계획과 약속
 - 하루기록: 짧은 텍스트 맥락
-- 건강: 몸무게와 러닝
+- 건강: 몸무게, 취침·기상
+- 운동: 맨몸운동(종목·횟수), 러닝(거리·시간), 웨이트(종목·kg·횟수), 기타(무엇을·시간)
 - 사진: 날짜, 메타데이터, 연결 대상
 - 수입: 날짜 기반 수입 기록
 
@@ -48,7 +50,7 @@ dailyOS는 모바일 우선의 개인 Life Database OS다. 현재 구현은 다�
 
 ### 보조 관리
 
-- 설정: 계정, 알림, 데이터 관리
+- 설정: 계정, 데이터 관리
 - 백업: Supabase 테이블을 JSON으로 내보내고 다시 가져오기
 - 삭제: 현재 계정의 앱 데이터와 사진 스토리지를 함께 정리
 

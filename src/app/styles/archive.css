@@ -11,30 +11,14 @@
 .other-workspace :is(.period-summary-bar, .period-summary-bar__summary) { flex-wrap: wrap; }
 .other-workspace .period-summary-bar__summary span { white-space: normal; overflow-wrap: anywhere; }
 .other-workspace .period-summary-bar__actions { margin-inline-start: auto; }
-.other-workspace :is(.map-place-card__toggle > strong, .life-person-card__main > *,
-    .other-ledger-entry-button > div > *, .other-ledger-breakdown article strong, .other-ledger-totals strong) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: keep-all;
-  text-overflow: clip;
-  line-height: 1.45;
-}
-.other-workspace :is(.other-ledger-entry__amount, .other-ledger-totals strong, .other-ledger-breakdown article b) {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
+
 .other-workspace .life-person-card__details[aria-hidden="true"] { visibility: hidden; margin-bottom: 0; border-color: transparent; }
 .other-workspace .life-person-card__details :is(input, textarea, button) { min-width: 0; max-width: 100%; }
 .other-workspace .life-person-card__record-link { display: block; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .other-workspace .life-person-card__metric-grid > span { overflow-wrap: anywhere; }
 
 @media (max-width: 480px) {
-  .other-workspace .other-ledger-entry-button {
-    grid-template-columns: 27px minmax(0, 1fr) minmax(0, auto);
-    gap: 7px;
-    padding-inline: 9px;
-  }
-  .other-workspace .other-ledger-entry__amount { max-width: 27vw; white-space: normal; overflow-wrap: anywhere; }
+
   .other-workspace .life-person-card__details { margin-inline-start: 0; }
   .other-workspace .other-map-canvas,
   .other-workspace .other-map-canvas__map { min-height: 270px; }
@@ -43,8 +27,9 @@
 @media (min-width: 821px) {
   .other-workspace { gap: 16px; }
   .other-workspace .life-other-switcher {
-    justify-self: start;
-    grid-template-columns: repeat(4, auto);
+    justify-self: center;
+    grid-template-columns: none;
+    grid-auto-flow: column;
     gap: 5px;
     margin-bottom: 0;
     background: var(--desktop-card);
@@ -60,17 +45,7 @@
     background: var(--desktop-card);
     min-height: 0;
   }
-  .other-workspace .ui-tab-panel-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 34px;
-    padding: 0;
-  }
-  .other-workspace .ui-tab-panel-heading__actions { position: static; grid-column: 2; }
-  .other-workspace .ui-tab-panel-heading__title > .eyebrow { display: none; }
-  .other-workspace .ui-tab-panel-heading:not(:has(.ui-tab-panel-heading__actions, .life-people-list__count)) { display: none; }
-  .other-workspace .other-ledger-history__list { max-height: none; overflow: visible; }
-  .other-workspace .other-ledger-totals strong { font-size: clamp(1.05rem, 1.6vw, 1.38rem); }
-  .other-workspace .other-ledger-entry__amount { color: var(--text); }
+
   .other-workspace .other-map-canvas, .other-workspace .map-place-card {
     border-color: var(--line);
     background: var(--surface-soft);

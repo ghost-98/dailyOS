@@ -3,7 +3,6 @@
 .desktop-today,
 .desktop-insight-label,
 .desktop-timeline-empty,
-.desktop-record-groups,
 .mobile-record-frame__calendar[data-open="false"] {
   display: none;
 }
@@ -203,8 +202,7 @@
   .desktop-new-record:hover,
   .desktop-new-record[aria-current="page"] { background: var(--desktop-accent-hover); }
 
-  .desktop-day-heading h1,
-  .app-shell--mobile .settings-page .page-header h1 {
+  .desktop-day-heading h1 {
     margin: 0;
     color: var(--text);
     font-size: clamp(1.4rem, 2vw, 1.8rem);
@@ -326,14 +324,6 @@
     padding: clamp(15px, 2vw, 24px);
   }
 
-  .life-search-mode-switch {
-    justify-self: start;
-    width: min(100%, 290px);
-    border-color: var(--desktop-border);
-    background: var(--desktop-card);
-  }
-
-  .life-search-mode-switch__item--active,
   .life-other-switcher__item--active {
     color: var(--desktop-accent);
     border-color: transparent;
@@ -359,25 +349,6 @@
     background: var(--desktop-card);
   }
 
-  .record-create-flow__choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .record-create-flow__choices--mobile { display: none; }
-  .desktop-record-groups { display: grid; gap: 28px; }
-  .desktop-record-groups h2 { margin: 0 0 10px; font-size: .94rem; color: var(--muted); }
-  .record-create-flow__choice {
-    min-height: 103px;
-    grid-template-columns: auto minmax(0, 1fr);
-    justify-items: start;
-    align-items: center;
-    gap: 15px;
-    padding: 18px;
-    border-color: var(--desktop-border);
-    border-radius: 13px;
-    background: var(--desktop-card);
-    box-shadow: none;
-    text-align: left;
-  }
-  .record-create-flow__choice:hover { background: var(--desktop-lift); border-color: var(--line-strong); }
-  .record-create-flow__choice-icon { background: var(--surface-accent); color: var(--desktop-accent); }
   .record-create-flow__sheet {
     max-width: 840px;
     padding: clamp(20px, 3vw, 32px);
@@ -392,18 +363,8 @@
   .app-shell--mobile :is(input, textarea, select) { min-width: 0; color-scheme: inherit; }
   .app-shell--mobile :is(input, textarea)::placeholder { color: var(--muted-dark); }
   .app-shell--mobile select option { background: var(--field-bg); color: var(--text); }
-  .app-shell--mobile .life-search-controls__query input,
-  .app-shell--mobile .life-ask-composer textarea { color: var(--text); }
+  .app-shell--mobile .life-search-controls__query input { color: var(--text); }
 
-  .app-shell--mobile :is(.life-calendar-day-item-heading__toggle strong, .life-calendar-day-item-heading__summary strong,
-      .settings-integrity-item strong, .other-ledger-totals strong, .other-ledger-breakdown article strong,
-      .life-search-result__title, .life-search-result__facts small span, .life-person-card__main) {
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: keep-all;
-    line-height: 1.4;
-  }
   .life-calendar-day-item-heading__summary { flex-wrap: wrap; gap: 4px 8px; }
   .life-calendar-day-card__title { flex-wrap: wrap; text-align: left; gap: 3px 8px; }
   .life-calendar-day-card__meta { font-variant-numeric: tabular-nums; }
@@ -414,39 +375,12 @@
   }
   .life-calendar-day-timeline__item::before { background: var(--line); }
 
-  .app-shell--mobile :is(.life-calendar-day-source-icon, .life-calendar-day-activity-type,
-      .life-search-result__meta b, .life-search-result__facts small, .life-person-card__avatar,
-      .other-ledger-entry__icon) {
-    color: var(--text);
-    border-color: var(--line);
-    background: var(--surface-soft);
-  }
-  .app-shell--mobile :is(.life-search-result__meta time, .life-search-result__facts svg,
-      .life-search-results p svg, .other-ledger-entry__amount, .life-activity-calendar__weekday,
-      .life-activity-calendar__day--sun span, .life-activity-calendar__day--sat span,
-      .settings-integrity-ok) { color: var(--muted); }
   .app-shell--mobile .life-activity-calendar__day em { color: var(--muted); background: transparent; }
   .app-shell--mobile .life-activity-calendar__weekdays :is(.life-activity-calendar__weekday--sun, .life-activity-calendar__weekday--sat) {
     color: var(--muted) !important;
   }
   .app-shell--mobile .life-activity-calendar__day--selected :is(span, em) { color: var(--desktop-accent-text); }
 
-  .app-shell--mobile :is(.life-search-controls__query, .life-search-period-button, .life-search-period-sheet__icon-button,
-      .life-search-period-sheet__clear, .other-ledger-summary, .other-ledger-history, .life-person-card, .settings-integrity-item,
-      .life-person-card__metric-grid article, .life-person-card__detail-copy, .ui-input-shell, .ui-icon-button--soft) {
-    border-color: var(--line);
-    background: var(--surface-soft);
-  }
-  .app-shell--mobile :is(.other-ledger-totals > button + button, .other-ledger-breakdown, .other-ledger-breakdown article,
-      .other-ledger-history__head, .other-ledger-entry-button, .life-search-divider) { border-color: var(--line); }
-  .app-shell--mobile .life-search-divider { background: var(--line); }
-  .app-shell--mobile :is(.other-ledger-totals > button[aria-pressed="true"], .other-ledger-entry-button:hover,
-      .life-person-card--expanded, .ui-icon-button--outline:hover:not(:disabled),
-      .ui-icon-button--soft:hover:not(:disabled)) { background: var(--surface-accent); border-color: var(--line); }
-
-  .app-shell--mobile :is(.life-ask-chat, .life-ask-composer, .life-search-period-sheet__inputs input, .record-create-flow__time-field,
-      .record-create-flow__form .ui-form-field > input, .record-create-flow__form .ui-form-field > select,
-      .record-create-flow__form .ui-form-field > textarea) { background: var(--field-bg); border-color: var(--line); color: var(--text); }
   .app-shell--mobile :is(.life-ask-submit, .life-search-period-sheet__done) {
     background: var(--desktop-accent);
     color: var(--desktop-accent-text);

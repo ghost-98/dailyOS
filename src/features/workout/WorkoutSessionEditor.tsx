@@ -5,7 +5,8 @@ import { ArrowLeft, Copy, Plus, Save, Trash2 } from "lucide-react";
 import { ScaleInput } from "@/components/ui/ScaleInput";
 import { WORKOUT_KINDS, WORKOUT_TYPE_LABELS, isDistanceType, workoutKind, type WorkoutKind } from "@/features/workout/workoutLabels";
 import { detectWorkoutType } from "@/features/links/recordLinks";
-import { estimateOneRepMax, formatPace, sessionVolume } from "@/features/workout/workoutMetrics";
+import { describePerformance, estimateOneRepMax, exerciseKey, formatPace, lastPerformance, sessionVolume, type ExercisePerformance } from "@/features/workout/workoutMetrics";
+import { formatShortDate } from "@/features/calendar/dateUtils";
 import type { WorkoutCondition, WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord } from "@/types/domain";
 
 export type SessionDraft = { session: WorkoutSession; sets: WorkoutSetRecord[] };
@@ -14,7 +15,8 @@ type Props = {
   draft: SessionDraft;
   exerciseNames: string[];
   isSaving: boolean;
-  lastSetsByExercise: Map<string, WorkoutSetRecord[]>;
+  /** 종목별 최근 기록. 지난 무게를 채우고 "지난번" 안내를 보여 준다. */
+  recentPerformances: Map<string, ExercisePerformance[]>;
   onCancel: () => void;
   onDelete?: () => void;
   onSave: (draft: SessionDraft) => void;
@@ -27,7 +29,7 @@ const CONDITIONS: Array<{ key: WorkoutCondition; label: string }> = [
   { key: "low", label: "낮음" },
 ];
 
-export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsByExercise, onCancel, onDelete, onSave, onSaveTemplate }: Props) {
+export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, recentPerformances, onCancel, onDelete, onSave, onSaveTemplate }: Props) {
   const [session, setSession] = useState(draft.session);
   const [sets, setSets] = useState(draft.sets);
   const [newExercise, setNewExercise] = useState("");
@@ -52,12 +54,20 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
   const durationMinutes = Math.round((session.durationSeconds ?? session.durationMinutes * 60) / 60);
 
   const addExercise = (name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
+    const typed = name.trim();
+    if (!typed) return;
     // 지난번 같은 종목 기록이 있으면 그대로 불러와 "지난번보다 조금 더"를 쉽게 만든다.
-    const previous = lastSetsByExercise.get(trimmed);
-    const seed = previous?.length
-      ? previous.map((set) => ({ ...set, id: tempId(), sessionId: session.id }))
+    // 띄어쓰기만 다른 이름은 예전에 쓰던 이름으로 맞춰 기록이 한 종목으로 이어지게 한다.
+    const previous = lastPerformance(recentPerformances, typed, session.id);
+    const trimmed = previous?.sets[0]?.exerciseName ?? exerciseNames.find((item) => exerciseKey(item) === exerciseKey(typed)) ?? typed;
+    const existing = groups.find((group) => exerciseKey(group.name) === exerciseKey(trimmed));
+    if (existing) {
+      addSet(existing.name);
+      setNewExercise("");
+      return;
+    }
+    const seed = previous?.sets.length
+      ? previous.sets.map((set) => ({ ...set, id: tempId(), sessionId: session.id, rpe: undefined }))
       : [newSet(session.id, trimmed)];
     setSets((current) => [...current, ...seed]);
     setNewExercise("");
@@ -71,6 +81,13 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
       return index >= 0 ? [...current.slice(0, index + 1), next, ...current.slice(index + 1)] : [...current, next];
     });
   };
+
+  /** 지난번보다 조금 더: 본 세트 전부에 무게(+2.5kg) 또는 횟수(+1회)를 더한다. */
+  const progress = (name: string, field: "weightKg" | "reps") => setSets((current) => current.map((set) => {
+    if (set.exerciseName !== name || set.isWarmup) return set;
+    if (field === "weightKg") return set.weightKg ? { ...set, weightKg: Math.round((set.weightKg + 2.5) * 10) / 10 } : set;
+    return { ...set, reps: (set.reps ?? 0) + 1 };
+  }));
 
   const patchSet = (id: string, patch: Partial<WorkoutSetRecord>) => setSets((current) => current.map((set) => (set.id === id ? { ...set, ...patch } : set)));
   const removeSet = (id: string) => setSets((current) => current.filter((set) => set.id !== id));
@@ -144,16 +161,25 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
                 <strong>{group.name}</strong>
                 <span className="os-muted">{kind === "bodyweight" ? "" : bestLabel(group.sets)}</span>
               </div>
+              <LastTimeHint
+                isBodyweight={kind === "bodyweight"}
+                onProgress={(field) => progress(group.name, field)}
+                previous={lastPerformance(recentPerformances, group.name, session.id)}
+                today={session.date}
+              />
               <div className={kind === "bodyweight" ? "workout-set-table workout-set-table--reps" : "workout-set-table"} role="table" aria-label={`${group.name} 세트`}>
                 <div className="workout-set-row workout-set-row--head" role="row"><span>세트</span>{kind === "bodyweight" ? null : <span>kg</span>}<span>회</span><span /></div>
-                {group.sets.map((set, index) => (
+                {group.sets.map((set, index) => {
+                  const hint = lastPerformance(recentPerformances, group.name, session.id)?.sets.filter((item) => !item.isWarmup)[index];
+                  return (
                   <div className={set.isWarmup ? "workout-set-row workout-set-row--warmup" : "workout-set-row"} key={set.id} role="row">
                     <span>{index + 1}</span>
-                    {kind === "bodyweight" ? null : <input aria-label="무게" inputMode="decimal" onChange={(event) => patchSet(set.id, { weightKg: event.target.value ? Number(event.target.value) : undefined })} step="0.5" type="number" value={set.weightKg ?? ""} />}
-                    <input aria-label="횟수" inputMode="numeric" onChange={(event) => patchSet(set.id, { reps: event.target.value ? Number(event.target.value) : undefined })} type="number" value={set.reps ?? ""} />
+                    {kind === "bodyweight" ? null : <input aria-label="무게" inputMode="decimal" onChange={(event) => patchSet(set.id, { weightKg: event.target.value ? Number(event.target.value) : undefined })} placeholder={hint?.weightKg ? String(hint.weightKg) : undefined} step="0.5" type="number" value={set.weightKg ?? ""} />}
+                    <input aria-label="횟수" inputMode="numeric" onChange={(event) => patchSet(set.id, { reps: event.target.value ? Number(event.target.value) : undefined })} placeholder={hint?.reps ? String(hint.reps) : undefined} type="number" value={set.reps ?? ""} />
                     <button aria-label="세트 삭제" className="os-icon-btn" onClick={() => removeSet(set.id)} type="button"><Trash2 aria-hidden size={14} /></button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
               <button className="os-btn os-btn--ghost" onClick={() => addSet(group.name)} type="button"><Copy aria-hidden size={14} /> 세트 추가</button>
             </div>
@@ -189,6 +215,20 @@ export function WorkoutSessionEditor({ draft, exerciseNames, isSaving, lastSetsB
           ) : null}
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function LastTimeHint({ isBodyweight, onProgress, previous, today }: { isBodyweight: boolean; onProgress: (field: "weightKg" | "reps") => void; previous?: ExercisePerformance; today: string }) {
+  if (!previous) return <p className="workout-last workout-last--first">처음 하는 종목이에요</p>;
+  const hasWeight = !isBodyweight && previous.sets.some((set) => set.weightKg);
+  return (
+    <div className="workout-last">
+      <span><b>지난번 {formatShortDate(previous.date, today)}</b> {describePerformance(previous.sets, !isBodyweight)}</span>
+      <span className="workout-last__actions">
+        {hasWeight ? <button className="os-chip" onClick={() => onProgress("weightKg")} type="button">+2.5kg</button> : null}
+        <button className="os-chip" onClick={() => onProgress("reps")} type="button">+1회</button>
+      </span>
     </div>
   );
 }

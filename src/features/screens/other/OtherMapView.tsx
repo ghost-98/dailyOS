@@ -19,6 +19,7 @@ import { toDayPhotoItem } from "@/features/screens/other/utils/photoViewItems";
 import type { LifePhotoRecord, PlanPlace } from "@/types/domain";
 import { createDayRecordHref, createRecordFocusId } from "@/features/records/navigation/recordDeepLink";
 import { createPlaceVerificationTarget, getPlaceVerificationKey, getPlaceVerificationNotice, usePlaceVerificationStatuses } from "@/components/shared/places/usePlaceVerificationStatuses";
+import { formatShortDate } from "@/features/calendar/dateUtils";
 
 export function OtherMapView() {
   const router = useRouter();
@@ -43,29 +44,17 @@ export function OtherMapView() {
   const unverifiedPlaceCount = places.filter((place) => verificationStatuses[place.verificationKey] === "unverified").length;
 
   return (
-    <OtherTabShell
-      className="other-map-workspace"
-      actions={(
-        <>
+    <OtherTabShell className="other-map-workspace" title="지도">
+      <PeriodSummaryBar
+        actions={(<>
           <IconButton
-            label={isPlaceFormOpen ? "내 장소 닫기" : "내 장소 열기"}
+            label={isPlaceFormOpen ? "장소 찾기 닫기" : "장소 찾기"}
             onClick={() => setIsPlaceFormOpen((current) => !current)}
             size="sm"
             tone="soft"
           >
             {isPlaceFormOpen ? <X aria-hidden size={16} /> : <Plus aria-hidden size={16} />}
           </IconButton>
-        </>
-      )}
-      title="지도"
-    >
-      {isPlaceFormOpen ? (
-        <div className="other-map-place-form">
-          <PlaceSearchField onSelect={setSelectedPlace} selectedPlace={selectedPlace} />
-        </div>
-      ) : null}
-      <PeriodSummaryBar
-        actions={(
           <IconButton
             label="지도와 검색 초기화"
             onClick={() => {
@@ -77,13 +66,18 @@ export function OtherMapView() {
             size="sm"
             tone="soft"
           ><RotateCcw aria-hidden size={15} /></IconButton>
-        )}
+        </>)}
         count={places.length}
         countUnit="곳"
         endDate={endDate}
         onOpenPeriod={() => setIsPeriodOpen(true)}
         startDate={startDate}
       />
+      {isPlaceFormOpen ? (
+        <div className="other-map-place-form">
+          <PlaceSearchField onSelect={setSelectedPlace} selectedPlace={selectedPlace} />
+        </div>
+      ) : null}
       <label className="other-map-search ui-input-shell">
         <Search aria-hidden size={16} />
         <input aria-label="지도 기록 검색" placeholder="장소, 주소, 활동 검색" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -111,7 +105,7 @@ export function OtherMapView() {
           const linkedPhotos = getPlacePhotos(place, data.lifePhotos);
           return <MapPlaceCard
             address={place.address}
-            detailLines={place.records.map((record) => `${record.date} · ${record.label} · ${record.title}`)}
+            detailLines={place.records.map((record) => `${formatShortDate(record.date)} · ${record.label} · ${record.title}`)}
             index={index}
             isActive={activePlaceId === place.id}
             isExpanded={expandedPlaceIds.has(place.id)}

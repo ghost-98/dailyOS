@@ -7,13 +7,13 @@ import { MiniChart } from "@/components/ui/MiniChart";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { confirmAction } from "@/lib/actionGuards";
-import { formatDateKey, getRoundedCurrentTime } from "@/features/calendar/dateUtils";
+import { addDays, formatDateKey, getRoundedCurrentTime, getWeekStart } from "@/features/calendar/dateUtils";
 import { replaceSessionSets, workoutSetTable, workoutTemplateTable } from "@/features/data/workouts/api";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
 import { WORKOUT_TYPE_LABELS, isDistanceType, workoutKind } from "@/features/workout/workoutLabels";
 import { buildWorkoutLog } from "@/features/links/recordLinks";
 import { useRouter } from "next/navigation";
-import { addDays, buildExerciseHistory, findPersonalRecords, formatPace, getWeekStart, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
+import { buildExerciseHistory, buildRecentPerformances, findPersonalRecords, formatPace, lastPerformance, seedSetsFromHistory, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
 import { WorkoutSessionEditor, newSet, tempId, type SessionDraft } from "@/features/workout/WorkoutSessionEditor";
 import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
 
@@ -60,16 +60,7 @@ export function WorkoutView() {
     return map;
   }, [sets]);
   const exerciseNames = useMemo(() => [...new Set(sets.map((set) => set.exerciseName))].sort((a, b) => a.localeCompare(b, "ko")), [sets]);
-  const lastSetsByExercise = useMemo(() => {
-    const map = new Map<string, WorkoutSetRecord[]>();
-    for (const session of sessions) {
-      for (const set of setsBySession.get(session.id) ?? []) {
-        if (map.has(set.exerciseName) && map.get(set.exerciseName)?.[0]?.sessionId !== session.id) continue;
-        map.set(set.exerciseName, [...(map.get(set.exerciseName) ?? []), set]);
-      }
-    }
-    return map;
-  }, [sessions, setsBySession]);
+  const recentPerformances = useMemo(() => buildRecentPerformances(sessions, sets), [sessions, sets]);
 
   const startNew = (template?: WorkoutTemplateRecord) => {
     const id = `workout-${Date.now()}`;
@@ -86,7 +77,8 @@ export function WorkoutView() {
       title: template?.name,
       templateId: template?.id,
     };
-    const seeded = (template?.items ?? []).flatMap((item) => Array.from({ length: Math.max(item.sets, 1) }, () => ({ ...newSet(id, item.exerciseName), reps: item.reps, weightKg: item.weightKg })));
+    // 루틴 무게는 저장 당시 값이라 오래될 수 있다. 같은 종목의 가장 최근 기록이 있으면 그 무게·횟수로 채운다.
+    const seeded = (template?.items ?? []).flatMap((item) => seedSetsFromHistory(item, lastPerformance(recentPerformances, item.exerciseName)).map((values) => ({ ...newSet(id, item.exerciseName), ...values })));
     setEditing({ session, sets: seeded });
   };
   const startNewRef = useRef(startNew);
@@ -153,7 +145,7 @@ export function WorkoutView() {
           exerciseNames={exerciseNames}
           isSaving={isSaving}
           key={editing.session.id}
-          lastSetsByExercise={lastSetsByExercise}
+          recentPerformances={recentPerformances}
           onCancel={() => setEditing(null)}
           onDelete={existing ? () => void remove(existing) : undefined}
           onSave={(draft) => void save(draft)}
@@ -232,7 +224,7 @@ export function WorkoutView() {
                             <span className="os-row__main">
                               <strong>{session.title || WORKOUT_TYPE_LABELS[session.type]}{prs.length ? <Trophy aria-label="개인 기록" className="os-pr" size={13} /> : null}</strong>
                               <small>
-                                {[session.sourceActivityId ? "활동" : session.title ? WORKOUT_TYPE_LABELS[session.type] : "", sessionDurationMinutes(session) ? `${sessionDurationMinutes(session)}분` : "", session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? `${sessionSets.filter((set) => !set.isWarmup).length}세트 · ${sessionVolume(sessionSets).toLocaleString("ko-KR")}kg` : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
+                                {[session.sourceActivityId ? "활동" : session.title ? WORKOUT_TYPE_LABELS[session.type] : "", sessionDurationMinutes(session) ? `${sessionDurationMinutes(session)}분` : "", session.distanceKm ? `${session.distanceKm}km` : "", isDistanceType(session.type) ? formatPace(session) ?? "" : "", sessionSets.length ? setSummary(sessionSets) : "", exercises.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
                               </small>
                             </span>
                             <ChevronRight aria-hidden className="os-row__chevron" size={16} />
@@ -388,6 +380,15 @@ function ProgressPanel({ exerciseNames, sessions, sets }: { exerciseNames: strin
       </section>
     </div>
   );
+}
+
+/** 세트 요약: 무게가 있으면 볼륨(kg), 맨몸처럼 무게가 없으면 총 횟수로 보여 준다. */
+function setSummary(sets: WorkoutSetRecord[]) {
+  const working = sets.filter((set) => !set.isWarmup);
+  const volume = sessionVolume(sets);
+  if (volume > 0) return `${working.length}세트 · ${volume.toLocaleString("ko-KR")}kg`;
+  const reps = working.reduce((sum, set) => sum + (set.reps ?? 0), 0);
+  return reps ? `${working.length}세트 · ${reps}회` : `${working.length}세트`;
 }
 
 function currentPath() {

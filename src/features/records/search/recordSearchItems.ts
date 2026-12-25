@@ -2,6 +2,7 @@ import type { CalendarEvent } from "@/features/calendar/data";
 import { WORKOUT_TYPE_LABELS } from "@/features/workout/workoutLabels";
 import { formatActivityTime, formatRunDuration, formatWeightMeasurementMeta, formatWon, getLinkedTargetTypeLabel, formatRecordContextMeta } from "@/features/records/format/recordFormatters";
 import type { DailyLogRecord, ExpenseRecord, IncomeRecord, LifeActivityRecord, LifePhotoRecord, TaskItem, WeightRecord, WorkoutSession } from "@/types/domain";
+import { EXPENSE_CATEGORY_LABELS, INCOME_CATEGORY_LABELS } from "@/features/records/format/recordFormatters";
 export type RecordSearchItem = {
   date: string;
   description: string;
@@ -174,28 +175,6 @@ export function buildRecordSearchItems(
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 }
-
-const EXPENSE_CATEGORY_LABELS: Record<ExpenseRecord["category"], string> = {
-  culture: "문화",
-  education: "교육",
-  etc: "기타",
-  food: "식비",
-  health: "건강",
-  housing: "주거",
-  shopping: "쇼핑",
-  transport: "교통",
-};
-
-const INCOME_CATEGORY_LABELS: Record<IncomeRecord["category"], string> = {
-  business: "사업",
-  etc: "기타",
-  gift: "선물",
-  investment: "투자",
-  refund: "환급",
-  salary: "급여",
-  side: "부수입",
-};
-
 
 const WORKOUT_CONDITION_LABELS: Record<WorkoutSession["condition"], string> = {
   good: "컨디션 좋음",

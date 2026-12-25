@@ -173,6 +173,9 @@ export async function createLifeActivityInDb(activity: LifeActivityRecord) {
     targetId: savedActivity.id,
     targetType: "activity",
     title: savedActivity.title,
+    activityCategory: savedActivity.category,
+    food: savedActivity.food,
+    placeName: savedActivity.placeName,
   });
   return savedActivity;
 }
@@ -198,6 +201,9 @@ export async function updateLifeActivityInDb(activity: LifeActivityRecord) {
     targetId: savedActivity.id,
     targetType: "activity",
     title: savedActivity.title,
+    activityCategory: savedActivity.category,
+    food: savedActivity.food,
+    placeName: savedActivity.placeName,
   });
   return savedActivity;
 }
@@ -263,6 +269,9 @@ export async function updateLifeActivitiesBySourceInDb(source: {
         targetId: activity.id,
         targetType: "activity",
         title: activity.title,
+        activityCategory: activity.category,
+        food: activity.food,
+        placeName: activity.placeName,
       }),
     ),
   );
