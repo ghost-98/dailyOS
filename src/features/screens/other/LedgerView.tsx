@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Metric } from "@/components/ui/Metric";
@@ -12,9 +12,12 @@ import { formatDateKey, formatShortDate } from "@/features/calendar/dateUtils";
 import { EXPENSE_CATEGORY_LABELS, INCOME_CATEGORY_LABELS, formatWon, formatWonCompact, getLinkedTargetTypeLabel } from "@/features/records/format/recordFormatters";
 import { createDayRecordHref } from "@/features/records/navigation/recordDeepLink";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
+import { findRuleForExpense } from "@/features/data/ledger/recurring";
+import { RecurringExpensesCard } from "@/features/ledger/RecurringExpensesCard";
+import type { ExpenseRecord, RecurringExpenseRecord } from "@/types/domain";
 
 type Filter = "all" | "expense" | "income";
-type Entry = { amount: number; category: string; date: string; id: string; source?: string; title: string; type: "income" | "expense" };
+type Entry = { amount: number; category: string; date: string; id: string; recurringRuleId?: string; source?: string; title: string; type: "income" | "expense" };
 
 /**
  * 가계부 렌즈: 활동·할 일·이벤트에 붙은 지출과 수입을 한 달 단위로 모아 본다.
@@ -29,11 +32,14 @@ export function LedgerView() {
   const [period, setPeriod] = useState(() => monthRange(today.slice(0, 7)));
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const [rules, setRules] = useState<RecurringExpenseRecord[]>([]);
+  const [editRequest, setEditRequest] = useState<{ ruleId: string; at: number; expense?: ExpenseRecord }>();
+  const handleRulesChange = useCallback((next: RecurringExpenseRecord[]) => setRules(next), []);
 
   const entries = useMemo<Entry[]>(() => [
     ...data.incomes.map((item) => ({ amount: item.amount, category: INCOME_CATEGORY_LABELS[item.category] ?? "기타", date: item.date, id: `income-${item.id}`, title: item.title, type: "income" as const })),
-    ...data.expenses.map((item) => ({ amount: item.amount, category: EXPENSE_CATEGORY_LABELS[item.category] ?? "기타", date: item.date, id: `expense-${item.id}`, source: getLinkedTargetTypeLabel(item.targetType), title: item.title, type: "expense" as const })),
-  ].filter((item) => item.date >= period.start && item.date <= period.end).sort((a, b) => b.date.localeCompare(a.date)), [data.expenses, data.incomes, period.end, period.start]);
+    ...data.expenses.map((item) => ({ amount: item.amount, category: EXPENSE_CATEGORY_LABELS[item.category] ?? "기타", date: item.date, id: `expense-${item.id}`, recurringRuleId: findRuleForExpense(item, rules)?.id, source: getLinkedTargetTypeLabel(item.targetType), title: item.title, type: "expense" as const })),
+  ].filter((item) => item.date >= period.start && item.date <= period.end).sort((a, b) => b.date.localeCompare(a.date)), [data.expenses, data.incomes, period.end, period.start, rules]);
 
   const income = entries.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
   const expense = entries.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
@@ -142,6 +148,8 @@ export function LedgerView() {
         </section>
       ) : null}
 
+      <RecurringExpensesCard editRequest={editRequest} expenses={data.expenses} onDeleteExpense={mutations.deleteExpense} onPosted={mutations.addExpenses} onRulesChange={handleRulesChange} />
+
       <div className="os-chip-row" role="radiogroup" aria-label="내역 거르기">
         {([["all", "전체"], ["expense", "지출"], ["income", "수입"]] as const).map(([key, label]) => (
           <button aria-checked={filter === key} className={filter === key ? "os-chip os-chip--active" : "os-chip"} key={key} onClick={() => setFilter(key)} role="radio" type="button">{label}</button>
@@ -149,7 +157,7 @@ export function LedgerView() {
       </div>
 
       {!isLoading && groups.length === 0 ? (
-        <div className="os-card"><div className="plan-empty"><strong>{periodLabel} 내역이 없어요</strong><span>활동이나 할 일에 금액을 적으면 여기에 모여요.</span></div></div>
+        <div className="os-card"><div className="plan-empty"><strong>{periodLabel} 내역이 없어요</strong><span>활동이나 할 일에 금액을 적거나 반복 지출을 등록하면 여기에 모여요.</span></div></div>
       ) : null}
 
       {groups.map((group) => {
@@ -163,11 +171,23 @@ export function LedgerView() {
             <ul className="os-list">
               {group.items.map((item) => (
                 <li key={item.id}>
-                  <button className="os-row" onClick={() => router.push(createDayRecordHref(item.date, item.id))} type="button">
+                  <button
+                    className="os-row"
+                    onClick={() => {
+                      // 반복 지출 회차는 원본 기록이 없으니 규칙 편집을 연다.
+                      if (item.recurringRuleId) {
+                        setEditRequest({ ruleId: item.recurringRuleId, at: Date.now(), expense: data.expenses.find((expense) => `expense-${expense.id}` === item.id) });
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        return;
+                      }
+                      router.push(createDayRecordHref(item.date, item.id));
+                    }}
+                    type="button"
+                  >
                     <span className={`ledger-icon ledger-icon--${item.type}`}>{item.type === "income" ? <ArrowDownLeft aria-hidden size={15} /> : <ArrowUpRight aria-hidden size={15} />}</span>
                     <span className="os-row__main">
                       <strong>{item.title}</strong>
-                      <small>{item.category === "기타" && item.source ? item.source : item.category}</small>
+                      <small>{item.recurringRuleId ? `${item.category} · 반복` : item.category === "기타" && item.source ? item.source : item.category}</small>
                     </span>
                     <b className={`ledger-amount ledger-amount--${item.type}`}>{item.type === "income" ? "+" : "−"}{formatWon(item.amount)}</b>
                   </button>

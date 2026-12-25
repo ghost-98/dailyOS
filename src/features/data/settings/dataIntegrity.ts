@@ -28,7 +28,8 @@ export function inspectDataIntegrity(data: RecordDataSnapshot) {
   };
 
   data.expenses.forEach((expense) => {
-    if (targetExists(expense.targetType, expense.targetId)) return;
+    // 반복 지출이 만든 지출은 원본 기록 없이 가계부에만 있는 게 정상이다.
+    if (expense.targetType === "recurring" || targetExists(expense.targetType, expense.targetId)) return;
     issues.push({
       description: "연결된 활동·할 일·이벤트가 존재하지 않습니다.",
       href: createDayRecordHref(expense.date, createRecordFocusId("expense", expense.id)),

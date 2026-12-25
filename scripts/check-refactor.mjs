@@ -174,4 +174,49 @@ assert.ok(changes.some((item) => item.text.startsWith('지출이') && item.tone 
 assert.ok(changes.some((item) => item.text === '평균 수면이 지난주보다 50분 늘었어요'));
 assert.deepEqual(describeChanges(baseSummary, { ...baseSummary, recordedDays: 0 }), []);
 
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names, weekly report');
+// 운동 지난 기록 채우기
+const workoutMetrics = load('src/features/workout/workoutMetrics.ts');
+const perfSessions = [{ id: 's1', date: '2026-12-20', type: 'weight' }, { id: 's2', date: '2026-12-23', type: 'weight' }];
+const perfSets = [
+  { id: 'a', sessionId: 's1', exerciseName: '벤치 프레스', setOrder: 1, weightKg: 55, reps: 8, isWarmup: false },
+  { id: 'b', sessionId: 's2', exerciseName: '벤치프레스', setOrder: 1, weightKg: 60, reps: 8, isWarmup: false },
+  { id: 'c', sessionId: 's2', exerciseName: '벤치프레스', setOrder: 2, weightKg: 60, reps: 8, isWarmup: false },
+  { id: 'd', sessionId: 's2', exerciseName: '벤치프레스', setOrder: 3, weightKg: 60, reps: 6, isWarmup: false },
+];
+const recent = workoutMetrics.buildRecentPerformances(perfSessions, perfSets);
+assert.equal(workoutMetrics.lastPerformance(recent, '벤치 프레스').sessionId, 's2');
+assert.equal(workoutMetrics.lastPerformance(recent, '벤치프레스', 's2').sessionId, 's1');
+assert.equal(workoutMetrics.describePerformance(workoutMetrics.lastPerformance(recent, '벤치프레스').sets), '60kg × 8 ×2 · 60kg × 6');
+assert.deepEqual(workoutMetrics.seedSetsFromHistory({ exerciseName: '벤치프레스', sets: 4, weightKg: 40, reps: 10 }, workoutMetrics.lastPerformance(recent, '벤치프레스')).map((set) => set.weightKg), [60, 60, 60, 60]);
+assert.deepEqual(workoutMetrics.seedSetsFromHistory({ exerciseName: '스쿼트', sets: 2, weightKg: 80, reps: 5 }, undefined), [{ reps: 5, weightKg: 80 }, { reps: 5, weightKg: 80 }]);
+
+// 반복 지출
+const recurring = load('src/features/ledger/recurringExpense.ts');
+const rent = { id: 'r1', title: '월세', amount: 500000, category: 'housing', dayOfMonth: 31, startMonth: '2026-11', isActive: true };
+assert.deepEqual(recurring.dueOccurrences(rent, '2026-12-26').map((item) => item.date), ['2026-11-30']);
+assert.deepEqual(recurring.dueOccurrences(rent, '2026-12-31').map((item) => item.date), ['2026-11-30', '2026-12-31']);
+assert.deepEqual(recurring.dueOccurrences({ ...rent, lastPostedMonth: '2026-11' }, '2026-12-26'), []);
+assert.deepEqual(recurring.dueOccurrences({ ...rent, endMonth: '2026-11' }, '2027-02-01').map((item) => item.month), ['2026-11']);
+assert.equal(recurring.occurrenceDate('2027-02', 30), '2027-02-28');
+assert.equal(recurring.nextOccurrence({ ...rent, lastPostedMonth: '2026-11' }, '2026-12-26'), '2026-12-31');
+assert.equal(recurring.occurrenceTargetId('r1', '2026-12'), recurring.occurrenceTargetId('r1', '2026-12'));
+assert.notEqual(recurring.occurrenceTargetId('r1', '2026-12'), recurring.occurrenceTargetId('r1', '2027-01'));
+assert.match(recurring.occurrenceTargetId('r1', '2026-12'), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+const subs = [
+  { id: 'e1', date: '2026-10-05', title: '넷플릭스', amount: 17000, category: 'etc', targetType: 'activity', targetId: 'x' },
+  { id: 'e2', date: '2026-11-05', title: '넷플릭스 ', amount: 17000, category: 'culture', targetType: 'activity', targetId: 'y' },
+  { id: 'e3', date: '2026-11-06', title: '커피', amount: 4500, category: 'food', targetType: 'activity', targetId: 'z' },
+  { id: 'e4', date: '2026-11-07', title: '커피', amount: 4500, category: 'food', targetType: 'activity', targetId: 'w' },
+  { id: 'e5', date: '2026-11-08', title: '커피', amount: 4500, category: 'food', targetType: 'activity', targetId: 'v' },
+  { id: 'e6', date: '2026-12-08', title: '커피', amount: 4500, category: 'food', targetType: 'activity', targetId: 'u' },
+  { id: 'e7', date: '2026-10-12', title: '점심 식사', amount: 26000, category: 'food', targetType: 'activity', targetId: 't' },
+  { id: 'e8', date: '2026-12-03', title: '점심 식사', amount: 26000, category: 'food', targetType: 'activity', targetId: 's' },
+  { id: 'e9', date: '2026-10-01', title: '모임비', amount: 30000, category: 'etc', targetType: 'event', targetId: 'r' },
+  { id: 'e10', date: '2026-11-02', title: '모임비', amount: 30000, category: 'etc', targetType: 'event', targetId: 'q' },
+  { id: 'e11', date: '2026-12-01', title: '모임비', amount: 30000, category: 'etc', targetType: 'event', targetId: 'p' },
+];
+const candidates = recurring.findRecurringCandidates(subs, []);
+assert.deepEqual(candidates.map((item) => [item.title, item.category, item.dayOfMonth]), [['모임비', 'etc', 1], ['넷플릭스', 'culture', 5]]);
+assert.deepEqual(recurring.findRecurringCandidates(subs, [{ ...rent, title: '넷플릭스' }]).map((item) => item.title), ['모임비']);
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names, weekly report, workout last sets, recurring expenses');

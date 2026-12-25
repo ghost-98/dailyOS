@@ -13,7 +13,7 @@ import { useRecordsDataState } from "@/features/records/state/useRecordsDataStat
 import { WORKOUT_TYPE_LABELS, isDistanceType, workoutKind } from "@/features/workout/workoutLabels";
 import { buildWorkoutLog } from "@/features/links/recordLinks";
 import { useRouter } from "next/navigation";
-import { buildExerciseHistory, findPersonalRecords, formatPace, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
+import { buildExerciseHistory, buildRecentPerformances, findPersonalRecords, formatPace, lastPerformance, seedSetsFromHistory, sessionDurationMinutes, sessionVolume } from "@/features/workout/workoutMetrics";
 import { WorkoutSessionEditor, newSet, tempId, type SessionDraft } from "@/features/workout/WorkoutSessionEditor";
 import type { WorkoutSession, WorkoutSetRecord, WorkoutTemplateRecord, WorkoutType } from "@/types/domain";
 
@@ -60,16 +60,7 @@ export function WorkoutView() {
     return map;
   }, [sets]);
   const exerciseNames = useMemo(() => [...new Set(sets.map((set) => set.exerciseName))].sort((a, b) => a.localeCompare(b, "ko")), [sets]);
-  const lastSetsByExercise = useMemo(() => {
-    const map = new Map<string, WorkoutSetRecord[]>();
-    for (const session of sessions) {
-      for (const set of setsBySession.get(session.id) ?? []) {
-        if (map.has(set.exerciseName) && map.get(set.exerciseName)?.[0]?.sessionId !== session.id) continue;
-        map.set(set.exerciseName, [...(map.get(set.exerciseName) ?? []), set]);
-      }
-    }
-    return map;
-  }, [sessions, setsBySession]);
+  const recentPerformances = useMemo(() => buildRecentPerformances(sessions, sets), [sessions, sets]);
 
   const startNew = (template?: WorkoutTemplateRecord) => {
     const id = `workout-${Date.now()}`;
@@ -86,7 +77,8 @@ export function WorkoutView() {
       title: template?.name,
       templateId: template?.id,
     };
-    const seeded = (template?.items ?? []).flatMap((item) => Array.from({ length: Math.max(item.sets, 1) }, () => ({ ...newSet(id, item.exerciseName), reps: item.reps, weightKg: item.weightKg })));
+    // 루틴 무게는 저장 당시 값이라 오래될 수 있다. 같은 종목의 가장 최근 기록이 있으면 그 무게·횟수로 채운다.
+    const seeded = (template?.items ?? []).flatMap((item) => seedSetsFromHistory(item, lastPerformance(recentPerformances, item.exerciseName)).map((values) => ({ ...newSet(id, item.exerciseName), ...values })));
     setEditing({ session, sets: seeded });
   };
   const startNewRef = useRef(startNew);
@@ -153,7 +145,7 @@ export function WorkoutView() {
           exerciseNames={exerciseNames}
           isSaving={isSaving}
           key={editing.session.id}
-          lastSetsByExercise={lastSetsByExercise}
+          recentPerformances={recentPerformances}
           onCancel={() => setEditing(null)}
           onDelete={existing ? () => void remove(existing) : undefined}
           onSave={(draft) => void save(draft)}
