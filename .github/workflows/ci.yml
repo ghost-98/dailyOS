@@ -7,6 +7,7 @@ on:
       - "feat/**"
       - "fix/**"
       - "refactor/**"
+      - "chore/**"
   pull_request:
     branches:
       - develop
@@ -24,8 +25,8 @@ jobs:
       NAVER_MAPS_API_KEY: test-naver-key
       NAVER_SEARCH_CLIENT_ID: test-search-client-id
       NAVER_SEARCH_CLIENT_SECRET: test-search-client-secret
-      GEMINI_API_KEY: test-gemini-key
-      GEMINI_MODEL: gemini-2.5-flash
+      # AI 라우트는 키가 없으면 503으로 안내만 한다. 빌드에는 실제 키가 필요 없다.
+      ANTHROPIC_API_KEY: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,6 +45,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Record logic tests
+        run: npm run test:records
 
       - name: Build
         run: npm run build
