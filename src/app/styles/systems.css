@@ -579,3 +579,31 @@ select.insights-period-select { background-image: url("data:image/svg+xml,%3Csvg
   .record-form__submit { bottom: 16px; }
   .record-form__submit .mobile-sheet-submit { background: var(--desktop-accent, var(--violet)); color: var(--desktop-accent-text, #fff); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
 }
+
+/* ── 사람: 이름 정리(합치기·목록에 없는 이름) ───────────────────────────── */
+.people-tidy { gap: 0; padding: 0; }
+.people-tidy__summary { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.people-tidy__summary > svg:first-child { flex: 0 0 auto; color: var(--violet); }
+.people-tidy__summary > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.people-tidy__summary strong { font-size: 14px; }
+.people-tidy__summary small { color: var(--muted); font-size: 12.5px; }
+.people-tidy__chevron { flex: 0 0 auto; color: var(--muted); transition: transform 160ms ease; }
+.people-tidy__chevron--open { transform: rotate(180deg); }
+.people-tidy__body { display: grid; gap: 16px; padding: 2px 14px 14px; }
+.people-tidy__group { display: grid; gap: 8px; }
+.people-tidy__group h3 { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 720; }
+.people-tidy__pairs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.people-tidy__pairs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.people-tidy__pair { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 5px; min-width: 0; font-size: 14px; }
+.people-tidy__pair small { color: var(--muted); font-size: 12px; }
+.people-tidy__pair > span { margin-inline: 2px; color: var(--muted); }
+.people-tidy__actions { display: inline-flex; gap: 6px; margin-left: auto; }
+.people-tidy__actions .os-btn { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.people-tidy .os-chip small { margin-left: 2px; font-size: 11.5px; }
+.people-tidy .os-text-btn { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+.people-merge-row { display: flex; gap: 6px; }
+.people-merge-row select { flex: 1; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field-bg, var(--surface-soft)); color: var(--text); font: inherit; }
+.people-merge-row .os-btn { flex: 0 0 auto; }
+@media (min-width: 821px) {
+  .people-tidy__pairs li { border-color: var(--desktop-border); }
+}

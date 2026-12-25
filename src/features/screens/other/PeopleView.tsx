@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, Merge, Pencil, Plus, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/ActionButton";
@@ -8,7 +8,9 @@ import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { confirmAction } from "@/lib/actionGuards";
-import { createPersonInDb, deletePersonFromDb, fetchPeopleFromDb, updatePersonInDb } from "@/features/data/people/api";
+import { showErrorToast, showToast } from "@/components/ui/Toast";
+import { createPersonInDb, deletePersonFromDb, fetchPeopleFromDb, mergePersonNamesInDb, updatePersonInDb } from "@/features/data/people/api";
+import { countRecordNames, findSimilarNamePairs, findUnlistedNames, pairKey } from "@/features/people/peopleLogic";
 import { formatWon } from "@/features/records/format/recordFormatters";
 import { buildRecordPeopleSummaries } from "@/features/records/people/recordPeople";
 import { useRecordsDataState } from "@/features/records/state/useRecordsDataState";
@@ -32,6 +34,19 @@ export function PeopleView() {
   const [editMemo, setEditMemo] = useState("");
   const [isSavingPerson, setIsSavingPerson] = useState(false);
   const [personMessage, setPersonMessage] = useState("");
+  const [isTidyOpen, setIsTidyOpen] = useState(false);
+  const [mergeTargetName, setMergeTargetName] = useState("");
+  const [dismissedPairs, setDismissedPairs] = useState<Set<string>>(() => new Set());
+  const [isMerging, setIsMerging] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(DISMISSED_PAIRS_KEY) ?? "[]");
+      if (Array.isArray(stored)) setDismissedPairs(new Set(stored.filter((item): item is string => typeof item === "string")));
+    } catch {
+      // 저장된 값이 깨졌으면 무시한다.
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -67,6 +82,72 @@ export function PeopleView() {
     return new Map(summaries.map((summary) => [summary.name, summary]));
   }, [data.activities, data.dailyLogs, data.events, data.expenses, data.lifePhotos, data.tasks]);
 
+  // 사람 목록과 기록 속 이름 비교: 중복일 수 있는 짝, 목록에 없는 이름
+  const recordNameCounts = useMemo(
+    () => countRecordNames([...data.events.map((item) => item.companions), ...data.tasks.map((item) => item.companions), ...data.activities.map((item) => item.companions)]),
+    [data.activities, data.events, data.tasks],
+  );
+  const listedNames = useMemo(() => new Set(people.map((person) => person.name)), [people]);
+  const similarPairs = useMemo(
+    () => findSimilarNamePairs([...listedNames, ...recordNameCounts.keys()], recordNameCounts, listedNames, dismissedPairs),
+    [dismissedPairs, listedNames, recordNameCounts],
+  );
+  const unlistedNames = useMemo(() => findUnlistedNames(recordNameCounts, listedNames), [listedNames, recordNameCounts]);
+
+  const countRecordsWith = (name: string) => recordNameCounts.get(name) ?? 0;
+
+  const mergeNames = async (fromName: string, intoName: string) => {
+    if (isMerging || fromName === intoName) return false;
+    const fromPerson = people.find((person) => person.name === fromName);
+    const intoPerson = people.find((person) => person.name === intoName);
+    const recordCount = countRecordsWith(fromName);
+    const lines = [
+      `"${fromName}"을(를) "${intoName}"(으)로 합칠까요?`,
+      recordCount > 0 ? `· 기록 ${recordCount}건의 이름이 "${intoName}"(으)로 바뀌어요.` : "· 바뀌는 기록은 없어요.",
+      fromPerson && intoPerson ? `· 메모는 "${intoName}"에 합치고, "${fromName}" 항목은 목록에서 빠져요.` : null,
+      "· 기록 자체는 지워지지 않지만, 합친 뒤 자동으로 되돌릴 수는 없어요.",
+    ].filter(Boolean).join("\n");
+    if (!confirmAction(lines)) return false;
+
+    setIsMerging(true);
+    try {
+      const result = await mergePersonNamesInDb({ fromName, fromPerson, intoName, intoPerson });
+      if (!result) return false;
+      if (result.people) setPeople(result.people);
+      clearRecordDataSnapshotCache();
+      await reload();
+      showToast(`"${intoName}"(으)로 합쳤어요${result.changedRecords ? ` · 기록 ${result.changedRecords}건` : ""}`);
+      return true;
+    } catch (error) {
+      showErrorToast(error);
+      return false;
+    } finally {
+      setIsMerging(false);
+    }
+  };
+
+  const dismissPair = (fromName: string, intoName: string) => {
+    setDismissedPairs((current) => {
+      const next = new Set(current).add(pairKey(fromName, intoName));
+      window.localStorage.setItem(DISMISSED_PAIRS_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const addUnlistedNames = async (names: string[]) => {
+    if (isMerging || names.length === 0) return;
+    setIsMerging(true);
+    try {
+      const created = (await Promise.all(names.map((name) => createPersonInDb({ name })))).filter(Boolean) as PersonRecord[];
+      setPeople((current) => [...current.filter((person) => !created.some((item) => item.id === person.id)), ...created].sort((left, right) => left.name.localeCompare(right.name)));
+      showToast(`${created.length}명을 목록에 추가했어요`);
+    } catch (error) {
+      showErrorToast(error);
+    } finally {
+      setIsMerging(false);
+    }
+  };
+
   const closeCreateMode = () => {
     setIsCreateMode(false);
     setCreateName("");
@@ -101,6 +182,7 @@ export function PeopleView() {
     setEditingPersonId(person.id);
     setEditName(person.name);
     setEditMemo(person.memo ?? "");
+    setMergeTargetName("");
     setPersonMessage("");
   };
 
@@ -113,6 +195,12 @@ export function PeopleView() {
   const savePerson = async (person: PersonRecord) => {
     const nextName = editName.trim();
     if (!nextName || isSavingPerson) return;
+    // 이미 있는 이름으로 바꾸려 하면(같은 이름은 하나만 둘 수 있음) 합치기로 안내한다.
+    const existing = people.find((item) => item.id !== person.id && item.name === nextName);
+    if (existing) {
+      if (await mergeNames(person.name, existing.name)) stopEditingPerson();
+      return;
+    }
     setIsSavingPerson(true);
     setPersonMessage("");
     try {
@@ -168,6 +256,60 @@ export function PeopleView() {
             </IconButton>
           </div>
         </div>
+
+        {similarPairs.length > 0 || unlistedNames.length > 0 ? (
+          <section className="os-card os-card--quiet people-tidy" aria-label="이름 정리">
+            <button aria-expanded={isTidyOpen} className="people-tidy__summary" onClick={() => setIsTidyOpen((current) => !current)} type="button">
+              <Users aria-hidden size={16} />
+              <span>
+                <strong>정리할 이름이 있어요</strong>
+                <small>{[similarPairs.length ? `중복일 수 있는 이름 ${similarPairs.length}쌍` : null, unlistedNames.length ? `목록에 없는 이름 ${unlistedNames.length}명` : null].filter(Boolean).join(" · ")}</small>
+              </span>
+              <ChevronDown aria-hidden className={isTidyOpen ? "people-tidy__chevron people-tidy__chevron--open" : "people-tidy__chevron"} size={15} />
+            </button>
+            {isTidyOpen ? (
+              <div className="people-tidy__body">
+                {similarPairs.length > 0 ? (
+                  <div className="people-tidy__group">
+                    <h3>같은 사람일 수 있어요</h3>
+                    <ul className="people-tidy__pairs">
+                      {similarPairs.map((pair) => (
+                        <li key={pairKey(pair.from, pair.into)}>
+                          <span className="people-tidy__pair">
+                            <b>{pair.from}</b><small>{pair.fromCount}건</small>
+                            <span aria-hidden>→</span>
+                            <b>{pair.into}</b><small>{pair.intoCount}건</small>
+                          </span>
+                          <span className="people-tidy__actions">
+                            <button className="os-btn os-btn--ghost" disabled={isMerging} onClick={() => dismissPair(pair.from, pair.into)} type="button">다른 사람</button>
+                            <button className="os-btn" disabled={isMerging} onClick={() => void mergeNames(pair.from, pair.into)} type="button"><Merge aria-hidden size={14} /> 합치기</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {unlistedNames.length > 0 ? (
+                  <div className="people-tidy__group">
+                    <h3>기록에만 있는 이름</h3>
+                    <div className="os-chip-row">
+                      {unlistedNames.slice(0, 30).map(({ count, name }) => (
+                        <button className="os-chip" disabled={isMerging} key={name} onClick={() => void addUnlistedNames([name])} title={`${name} 목록에 추가`} type="button">
+                          <Plus aria-hidden size={12} /> {name} <small className="os-muted">{count}</small>
+                        </button>
+                      ))}
+                    </div>
+                    {unlistedNames.length > 1 ? (
+                      <button className="os-text-btn" disabled={isMerging} onClick={() => void addUnlistedNames(unlistedNames.map((item) => item.name))} type="button">
+                        <UserPlus aria-hidden size={14} /> {unlistedNames.length}명 모두 목록에 추가
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
         {isCreateMode ? (
           <div className="life-people-inline-create">
@@ -237,6 +379,18 @@ export function PeopleView() {
                       <div className="life-person-card__edit-form">
                         <FormField label="이름"><input value={editName} onChange={(event) => setEditName(event.target.value)} /></FormField>
                         <FormField label="메모"><textarea rows={3} value={editMemo} onChange={(event) => setEditMemo(event.target.value)} /></FormField>
+                        {people.length > 1 ? (
+                          <FormField label="다른 사람과 합치기">
+                            <div className="people-merge-row">
+                              <select aria-label={`${person.name}을(를) 합칠 사람`} value={mergeTargetName} onChange={(event) => setMergeTargetName(event.target.value)}>
+                                <option value="">합칠 사람 고르기</option>
+                                {people.filter((item) => item.id !== person.id).map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+                              </select>
+                              <button className="os-btn" disabled={!mergeTargetName || isMerging} onClick={() => void mergeNames(person.name, mergeTargetName).then((done) => { if (done) stopEditingPerson(); })} type="button"><Merge aria-hidden size={14} /> 합치기</button>
+                            </div>
+                            <small className="os-muted">“{person.name}”의 기록이 고른 사람 이름으로 바뀌고, 이 항목은 목록에서 빠져요.</small>
+                          </FormField>
+                        ) : null}
                         <div className="life-person-card__edit-actions">
                           <ActionButton disabled={isSavingPerson || !editName.trim()} onClick={() => void savePerson(person)}>{isSavingPerson ? "저장 중" : "저장"}</ActionButton>
                           <ActionButton disabled={isSavingPerson} onClick={stopEditingPerson} variant="secondary">취소</ActionButton>
@@ -290,6 +444,8 @@ export function PeopleView() {
     </div>
   );
 }
+
+const DISMISSED_PAIRS_KEY = "dailyos.people.dismissedPairs";
 
 function getPersonInitial(name: string) {
   return name.trim().slice(0, 1).toUpperCase() || "?";

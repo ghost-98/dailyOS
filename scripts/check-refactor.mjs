@@ -151,4 +151,17 @@ assert.equal(memory.items[0].text, '크리스마스 파티');
 assert.equal(findOnThisDay('2026-12-25', { activities: [], dailyLogs: [], lifePhotos: [] }), null);
 assert.equal(findOnThisDay('2028-02-29', { activities: [{ id: 'y', date: '2027-02-28', title: 'a' }], dailyLogs: [], lifePhotos: [] }).date, '2027-02-28');
 
-console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day');
+// 사람 이름 정리
+const peopleLogic = load('src/features/people/peopleLogic.ts');
+assert.equal(peopleLogic.mergeCompanionValue('민지, 준호', '민지', '김민지'), '김민지, 준호');
+assert.equal(peopleLogic.mergeCompanionValue('민지, 김민지', '민지', '김민지'), '김민지');
+assert.equal(peopleLogic.mergeCompanionValue('민지원', '민지', '김민지'), '민지원');
+assert.equal(peopleLogic.mergeMemos('친구', '친구'), '친구');
+const nameCounts = peopleLogic.countRecordNames(['민지, 준호', '김민지', '김민지', '김 준호', null]);
+const pairs = peopleLogic.findSimilarNamePairs(['김민지', ...nameCounts.keys()], nameCounts, new Set(['김민지']));
+assert.deepEqual(pairs.map((pair) => [pair.from, pair.into]).sort(), [['준호', '김 준호'], ['민지', '김민지']].sort());
+assert.equal(peopleLogic.findSimilarNamePairs(['민지', '김민지'], nameCounts, new Set(), new Set([peopleLogic.pairKey('민지', '김민지')])).length, 0);
+assert.deepEqual(peopleLogic.findSimilarNamePairs(['김민재 과장님', '김민재', '이영주 대리님', '이영은'], new Map(), new Set(['김민재 과장님'])).map((pair) => [pair.from, pair.into]), [['김민재', '김민재 과장님']]);
+assert.deepEqual(peopleLogic.findUnlistedNames(nameCounts, new Set(['김민지'])).map((item) => item.name), ['김 준호', '민지', '준호']);
+
+console.log('PASS: keyword index, linked people records, empty data, quick capture, recurrence, habits, workout metrics, sleep metrics, record links, expense category, on this day, people names');
