@@ -4,39 +4,6 @@
   min-width: 0;
 }
 
-.life-search-mode-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.035);
-  padding: 7px;
-}
-
-.life-search-mode-switch__item {
-  display: inline-flex;
-  min-width: 0;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 850;
-}
-
-.life-search-mode-switch__item--active {
-  border-color: rgba(201, 184, 255, 0.24);
-  background: rgba(201, 184, 255, 0.12);
-  color: var(--violet);
-}
-
 .life-search-controls--compact {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(118px, 0.65fr);
@@ -58,11 +25,6 @@
   color: var(--violet);
   font-size: 1.06rem;
   font-weight: 900;
-}
-
-.life-search-divider {
-  height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0));
 }
 
 .life-search-controls__query {
@@ -385,36 +347,6 @@
   color: rgba(229, 232, 240, 0.46);
 }
 
-.life-ask-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  min-height: min(72dvh, 760px);
-}
-
-.life-ask-chat {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 12px;
-  min-width: 0;
-  min-height: min(72dvh, 760px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.03)),
-    var(--surface);
-  padding: 14px;
-}
-
-.life-ask-thread {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  padding-right: 4px;
-}
-
 .life-ask-submit:disabled {
   cursor: default;
   opacity: 0.48;
@@ -423,32 +355,6 @@
 .life-ask-submit:hover:not(:disabled) {
   border-color: rgba(201, 184, 255, 0.26);
   background: rgba(201, 184, 255, 0.08);
-}
-
-.life-ask-composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 42px;
-  gap: 8px;
-  align-items: end;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 16px;
-  background: rgba(10, 12, 18, 0.72);
-  padding: 8px;
-}
-
-.life-ask-composer textarea {
-  width: 100%;
-  min-height: 42px;
-  max-height: 120px;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.96);
-  resize: none;
-  padding: 10px 8px;
-}
-
-.life-ask-composer textarea::placeholder {
-  color: rgba(229, 232, 240, 0.52);
 }
 
 .life-ask-submit {

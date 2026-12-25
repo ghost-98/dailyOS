@@ -33,16 +33,6 @@
     padding: 28px 16px 34px;
   }
 
-  .page-header {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .header-action {
-    justify-content: center;
-  }
-
   .calendar-board {
     padding: 22px;
   }
@@ -77,11 +67,6 @@
   .calendar-day {
     min-height: 74px;
     padding: 7px;
-  }
-
-  .section-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
   }
 
   .bottom-nav {
@@ -140,10 +125,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .record-create-flow__choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .bottom-nav__item--active {
     color: var(--violet);
   }
@@ -151,10 +132,6 @@
 }
 
 @media (max-width: 460px) {
-
-  .page-header h1 {
-    font-size: 26px;
-  }
 
   .calendar-day {
     min-height: 58px;
@@ -183,11 +160,6 @@
   .ui-workspace-panel {
     min-height: auto;
     padding: 18px;
-  }
-
-  .ui-panel-heading {
-    grid-template-columns: 1fr;
-    min-height: auto;
   }
 
 }

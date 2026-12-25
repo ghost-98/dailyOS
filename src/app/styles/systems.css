@@ -51,7 +51,6 @@
 /* life-page(flex column) 안에서 내용 너비로 줄어들지 않도록 width를 고정한다. */
 .os-page { display: grid; gap: var(--space-3); width: 100%; max-width: 980px; margin-inline: auto; min-width: 0; }
 .os-stack { display: grid; gap: var(--space-3); }
-.os-grid-2 { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 
 /* 하루 화면의 기존 카드(life-calendar-day-card)와 같은 표면을 쓴다. */
 .os-card {
@@ -63,7 +62,7 @@
   .os-card { padding: clamp(15px, 2vw, 22px); border-color: var(--desktop-border); border-radius: 15px; background: var(--desktop-card); }
   .os-card--quiet { background: transparent; }
 }
-.os-card--warn { border-color: var(--tone-amber-bg, var(--line)); }
+
 .os-card--muted { opacity: 0.65; }
 .os-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
 .os-card__head strong { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 780; }
@@ -111,9 +110,7 @@ span.os-chip { cursor: default; }
 .os-seg--wide { display: flex; }
 .os-seg--wide .os-seg__item { flex: 1; }
 @media (min-width: 821px) { .os-seg--wide { max-width: 520px; } }
-.os-seg--scroll { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.os-seg--scroll::-webkit-scrollbar { display: none; }
-.os-seg--scroll .os-seg__item { flex: 1 0 auto; white-space: nowrap; }
+
 .os-seg__item { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 680; cursor: pointer; }
 .os-seg__item--active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
 
@@ -150,7 +147,7 @@ span.os-chip { cursor: default; }
 .os-date-block { display: grid; justify-items: center; flex: 0 0 auto; min-width: 46px; padding: 6px 4px; border-radius: 12px; background: var(--surface-soft); line-height: 1.1; }
 .os-date-block b { font-size: 17px; font-weight: 820; font-variant-numeric: tabular-nums; }
 .os-date-block small { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
-.os-row__date { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 40px; }
+
 .os-row__main { display: grid; gap: 3px; flex: 1; min-width: 0; }
 .os-row__main strong { display: inline-flex; align-items: center; gap: 5px; }
 .os-row__main small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,8 +156,7 @@ span.os-chip { cursor: default; }
 /* 카드 안에 나란히 놓는 지표 띠 */
 .os-metrics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; overflow: hidden; border-radius: var(--radius-md); background: var(--line); }
 /* 줄바꿈형: 마지막 줄 칸이 남지 않도록 남은 항목이 폭을 채운다. */
-.os-metrics--wrap { display: flex; flex-wrap: wrap; }
-.os-metrics--wrap > .os-metric { flex: 1 1 104px; }
+
 .os-metric { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 10px 12px; background: var(--panel); }
 .os-metric > span { color: var(--muted); font-size: 11.5px; font-weight: 680; }
 .os-metric > strong { font-size: 18px; font-weight: 820; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -177,14 +173,6 @@ span.os-chip { cursor: default; }
 .os-skeleton--tall:nth-child(2n) { width: 100%; }
 @keyframes os-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .os-skeleton { animation: none; } }
-
-.os-stat-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
-.os-stat { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel-elevated); }
-.os-stat > span { color: var(--muted); font-size: 12px; font-weight: 680; }
-.os-stat > strong { font-size: 17px; font-weight: 820; font-variant-numeric: tabular-nums; }
-.os-stat__delta { font-size: 12px; font-variant-numeric: tabular-nums; }
-.os-stat__delta--up { color: var(--green); }
-.os-stat__delta--down { color: var(--pink); }
 
 .os-empty { display: grid; justify-items: center; gap: 8px; padding: 28px 18px; border: 1px dashed var(--line); border-radius: var(--radius-md); color: var(--muted); text-align: center; }
 .os-empty p { margin: 0; font-size: 14px; line-height: 1.5; max-width: 360px; }
@@ -308,12 +296,6 @@ span.os-chip { cursor: default; }
 .rank-list__bar span { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
 .rank-list__value { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
 
-.pattern-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.pattern-list__item { display: grid; gap: 3px; padding: 10px 12px; border-left: 3px solid var(--line-strong); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-soft); font-size: 14px; line-height: 1.45; }
-.pattern-list__item small { color: var(--muted); font-size: 11.5px; }
-.pattern-list__item--strong { border-left-color: var(--violet); }
-.pattern-list__item--weak { border-left-color: var(--line); }
-
 .assistant__log { display: grid; gap: 8px; max-height: 460px; overflow-y: auto; padding-right: 2px; }
 .assistant__bubble { max-width: 88%; padding: 10px 13px; border-radius: var(--radius-md); font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
 .assistant__bubble--user { justify-self: end; background: var(--tone-violet-bg-strong); }
@@ -388,7 +370,6 @@ span.os-chip { cursor: default; }
 .quick-capture__dest { display: inline-flex; align-items: center; min-height: 30px; padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 680; }
 .os-auto-tag { margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--surface-strong); color: var(--muted); font-size: 10.5px; font-weight: 700; }
 .habit-cell--auto { border-color: var(--green); background: color-mix(in srgb, var(--green) 38%, transparent); }
-
 
 /* 단순화: 접힌 밀린 할 일, 카드 머리 버튼 묶음 */
 .plan-overdue__toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 760; cursor: pointer; }
