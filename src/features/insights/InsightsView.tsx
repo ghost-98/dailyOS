@@ -9,6 +9,8 @@ import { MOOD_FACES } from "@/components/ui/ScaleInput";
 import { showErrorToast, showToast } from "@/components/ui/Toast";
 import { addDays, formatDateKey, getWeekStart } from "@/features/calendar/dateUtils";
 import { reviewTable, saveReview } from "@/features/data/reviews/api";
+import { GoalsCard } from "@/features/goals/GoalsCard";
+import { WeeklyReportCard } from "@/features/insights/WeeklyReportCard";
 import { AssistantChat } from "@/features/insights/AssistantChat";
 import { callAssistant, extractText, type ToolContext } from "@/features/insights/aiClient";
 import { buildDailyMetrics, compareSummaries, findCorrelations, formatMinutes, summarizePeriod, type DailyMetric, type PeriodSummary } from "@/features/insights/dailyMetrics";
@@ -54,8 +56,12 @@ export function InsightsView() {
   const [rank, setRank] = useState<RankKey>("time");
   // 검색 화면의 '물어보기' 링크(?view=ask)로 들어오면 대화부터 연다.
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("view");
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("view");
     if (requested === "ask" || requested === "review") setView(requested);
+    // 주간 회고 알림(?period=lastWeek)에서 들어오면 그 주를 연다.
+    const requestedPeriod = params.get("period");
+    if (PERIODS.some((item) => item.key === requestedPeriod)) setPeriodKey(requestedPeriod as PeriodKey);
   }, []);
   const today = formatDateKey(new Date());
   const period = resolvePeriod(periodKey, today);
@@ -122,6 +128,7 @@ export function InsightsView() {
 
         {view === "overview" ? (
           <>
+            <WeeklyReportCard placement="insights" />
             <section className="os-card insights-summary" aria-label="기간 요약">
               <div className="os-card__head">
                 {periodSelect}
@@ -147,6 +154,8 @@ export function InsightsView() {
                 </>
               )}
             </section>
+
+            <GoalsCard context={context} />
 
             {!isLoading && findings.length ? (
               <section className="os-card" aria-label="발견">
@@ -278,7 +287,7 @@ function ReviewEditor({ context, periodControl, kind, metrics, patterns, periodE
     setIsSaving(true);
     try {
       const base = review ?? emptyReview(kind, periodStart, periodEnd);
-      const saved = await saveReview({ ...base, kind, periodStart, periodEnd, content, title: `${periodStart} ~ ${periodEnd} 회고`, metrics: { summary, patterns } });
+      const saved = await saveReview({ ...base, kind, periodStart, periodEnd, content, title: `${periodStart} ~ ${periodEnd} 회고`, metrics: { ...(base.metrics ?? {}), summary, patterns } });
       if (saved) setReview(saved);
       showToast("회고를 저장했어요.");
     } catch (error) {

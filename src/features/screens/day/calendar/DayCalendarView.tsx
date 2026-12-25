@@ -30,6 +30,8 @@ type CalendarViewProps = {
   dayActions?: DayItemActions;
   /** 선택한 날짜 위에 붙는 빠른 입력·체크인 영역 */
   renderDayTop?: (date: string) => ReactNode;
+  /** 선택한 날짜 아래에 붙는 영역(작년 오늘 등) */
+  renderDayBottom?: (date: string) => ReactNode;
 };
 
 export function DayCalendarView(props: CalendarViewProps) {
@@ -45,6 +47,7 @@ function CalendarViewContent({
   tasks: controlledTasks,
   dayActions,
   renderDayTop,
+  renderDayBottom,
 }: CalendarViewProps) {
   const categories = useMemo(() => getCategories(allowedTypes), [allowedTypes]);
   const { events: loadedEvents, isLoading, setTasks, tasks: loadedTasks } = useCalendarResources();
@@ -152,6 +155,7 @@ function CalendarViewContent({
               focusItemId={initialFocusId}
               selectedDate={activeDate}
             />
+            {renderDayBottom?.(activeDate)}
           </div>
         </MobileCalendarFrame>
       </div>

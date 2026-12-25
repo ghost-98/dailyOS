@@ -1,3 +1,4 @@
+import { guessExpenseCategory } from "@/features/ledger/expenseCategory";
 import { getCurrentUserId } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
 import type { ExpenseCategory, ExpenseRecord, IncomeCategory, IncomeRecord } from "@/types/domain";
@@ -191,13 +192,20 @@ export async function deleteExpenseRecordFromDb(id: string) {
 }
 
 export async function syncLinkedExpenseRecordInDb({
+  activityCategory,
   amount,
   date,
+  food,
   memo,
+  placeName,
   targetId,
   targetType,
   title,
 }: {
+  /** 분류 추정 단서 (활동 카테고리·음식·장소) */
+  activityCategory?: string;
+  food?: string;
+  placeName?: string;
   amount?: number;
   date: string;
   memo?: string;
@@ -229,7 +237,10 @@ export async function syncLinkedExpenseRecordInDb({
   const record: ExpenseRecord = {
     id: (existing as ExpenseRow | null)?.id ?? `expense-${Date.now()}`,
     amount,
-    category: (existing as ExpenseRow | null)?.category ?? "etc",
+    // 사용자가 이미 고른 분류는 그대로 두고, 미분류(etc)일 때만 추정해서 채운다.
+    category: (existing as ExpenseRow | null)?.category && (existing as ExpenseRow).category !== "etc"
+      ? (existing as ExpenseRow).category
+      : guessExpenseCategory({ activityCategory, food, placeName, title }),
     date,
     memo,
     targetId,
@@ -270,5 +281,17 @@ export async function deleteLinkedExpenseRecordInDb(targetType: NonNullable<Expe
   return true;
 }
 
-
-
+/** 지출 분류만 바꾼다. 금액·날짜·연결은 건드리지 않는다. */
+export async function updateExpenseCategoriesInDb(updates: Array<{ id: string; category: ExpenseCategory }>) {
+  if (!supabase || updates.length === 0) return 0;
+  const userId = await getCurrentUserId();
+  if (!userId) return 0;
+  const client = supabase;
+  const byCategory = new Map<ExpenseCategory, string[]>();
+  for (const update of updates) byCategory.set(update.category, [...(byCategory.get(update.category) ?? []), update.id]);
+  for (const [category, ids] of byCategory) {
+    const { error } = await client.from("expense_records").update({ category }).eq("user_id", userId).in("id", ids);
+    if (error) throw error;
+  }
+  return updates.length;
+}

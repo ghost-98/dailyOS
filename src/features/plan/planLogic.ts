@@ -108,3 +108,44 @@ export function habitRate(habit: HabitRecord, logs: HabitLogRecord[], today: str
   }
   return scheduled ? hit / scheduled : 0;
 }
+
+/** 같은 반복 할 일 묶음(완료하면 새 회차가 생기므로 이름·반복 규칙이 같은 행들)인지 */
+function sameSeries(a: TaskItem, b: TaskItem) {
+  return !a.parentTaskId && !b.parentTaskId && a.recurrence === b.recurrence && a.title.trim() === b.title.trim();
+}
+
+/** 반복 할 일을 습관으로 옮길 때의 요일. 매일은 비워 두고(매일), 평일은 월–금. */
+export function habitDaysFromRecurrence(task: TaskItem): number[] | undefined {
+  if (task.recurrence === "weekdays") return [1, 2, 3, 4, 5];
+  if (task.recurrence === "weekly") return task.recurrenceDays?.length ? [...task.recurrenceDays].sort() : [new Date(`${task.scheduledDate}T00:00:00`).getDay()];
+  return undefined;
+}
+
+/**
+ * 습관에 더 가까운 반복 할 일: 매일·평일·매주 반복이고, 마감·금액이 없는 것.
+ * 같은 묶음은 하나로 보고, 이미 같은 이름의 습관이 있으면 뺀다.
+ */
+export function findHabitLikeTasks(tasks: TaskItem[], habits: HabitRecord[]) {
+  const habitNames = new Set(habits.filter((habit) => !habit.isArchived).map((habit) => habit.name.trim()));
+  const seen: TaskItem[] = [];
+  for (const task of tasks) {
+    if (!isOpen(task) || task.parentTaskId || !task.recurrence || task.recurrence === "monthly") continue;
+    if (task.expenseAmount || (task.dueDate && task.dueDate !== task.scheduledDate) || habitNames.has(task.title.trim())) continue;
+    if (seen.some((item) => sameSeries(item, task))) continue;
+    seen.push(task);
+  }
+  return seen.map((task) => ({ task, doneCount: tasks.filter((item) => sameSeries(item, task) && item.status === "done").length }));
+}
+
+/** 습관으로 옮기기: 만들 습관, 습관 기록으로 옮길 완료 날짜, 정리할 남은 회차 */
+export function planHabitConversion(task: TaskItem, tasks: TaskItem[]) {
+  const series = tasks.filter((item) => sameSeries(item, task));
+  // 회차마다 예정일에 한 것으로 본다(습관은 날짜 단위로 센다).
+  const doneDates = [...new Set(series.filter((item) => item.status === "done").map((item) => item.scheduledDate))].sort();
+  const scheduleDays = habitDaysFromRecurrence(task);
+  return {
+    habit: { name: task.title.trim(), scheduleDays, targetPerWeek: scheduleDays?.length ?? 7 },
+    logDates: doneDates,
+    openTaskIds: series.filter(isOpen).map((item) => item.id),
+  };
+}

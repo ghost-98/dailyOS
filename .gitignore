@@ -13,3 +13,8 @@ tsconfig.tsbuildinfo
 # 로컬 도구 산출물(커밋하지 않음)
 .sites-deploy-*/
 .claude/
+
+# Playwright 산출물
+.playwright/
+playwright-report/
+test-results/

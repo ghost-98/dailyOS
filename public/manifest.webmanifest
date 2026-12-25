@@ -1,8 +1,10 @@
 {
   "name": "dailyOS",
   "short_name": "dailyOS",
-  "description": "개인 생산성/생활 관리 PWA",
-  "start_url": "/",
+  "description": "적게 쓰고 많이 알게 되는 내 삶의 기록장",
+  "start_url": "/m/day",
+  "scope": "/",
+  "lang": "ko",
   "display": "standalone",
   "background_color": "#101012",
   "theme_color": "#c8b6ff",

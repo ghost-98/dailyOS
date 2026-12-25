@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import type Anthropic from "@anthropic-ai/sdk";
 import { ArrowUp, Bot, RotateCcw } from "lucide-react";
-import { extractText, runAssistantTurn, type ToolContext } from "@/features/insights/aiClient";
+import { AssistantError, extractText, runAssistantTurn, type ToolContext } from "@/features/insights/aiClient";
+import { RichAnswer } from "@/features/insights/RichAnswer";
 
 type Bubble = { role: "user" | "assistant" | "tool"; text: string };
 
@@ -17,9 +18,10 @@ const TOOL_LABELS: Record<string, string> = {
 
 const SUGGESTIONS = [
   "이번 달 나는 어떻게 지냈어?",
+  "작년 이맘때 나는 뭘 했어?",
   "기분이 좋았던 날들의 공통점은?",
-  "최근 수면 패턴과 컨디션 관계를 알려줘",
-  "지난 3개월 동안 가장 많이 만난 사람과 함께 한 일",
+  "요즘 가장 자주 만난 사람과 주로 한 일",
+  "최근 수면과 컨디션 관계를 알려줘",
   "요즘 운동이 꾸준한지 점검해줘",
 ];
 
@@ -52,7 +54,7 @@ export function AssistantChat({ context }: { context: ToolContext }) {
       });
       setHistory(next);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "답을 받지 못했어요.");
+      setError(caught instanceof AssistantError && caught.status === 503 ? "AI가 아직 연결되지 않았어요. 서버에 Anthropic API 키(ANTHROPIC_API_KEY)를 설정하면 쓸 수 있어요." : caught instanceof Error ? caught.message : "답을 받지 못했어요.");
     } finally {
       setIsBusy(false);
     }
@@ -72,7 +74,7 @@ export function AssistantChat({ context }: { context: ToolContext }) {
         <div className="assistant__log" aria-live="polite">
           {bubbles.map((bubble, index) => (
             <div className={`assistant__bubble assistant__bubble--${bubble.role}`} key={index}>
-              {bubble.role === "tool" ? `🔎 ${bubble.text}` : bubble.text}
+              {bubble.role === "tool" ? `🔎 ${bubble.text}` : bubble.role === "assistant" ? <RichAnswer text={bubble.text} /> : bubble.text}
             </div>
           ))}
           {isBusy ? <div className="assistant__bubble assistant__bubble--tool">생각하는 중…</div> : null}

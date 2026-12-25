@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORY_LABELS, INCOME_CATEGORY_LABELS } from "@/features/records/format/recordFormatters";
 import { requireCurrentUser } from "@/lib/authUser";
 import { supabase } from "@/lib/supabase";
 import { isMissingTableError } from "@/lib/schemaStatus";
@@ -26,6 +27,8 @@ const exportTables = [
   { name: "habit_logs", conflict: "id" },
   { name: "daily_checkins", conflict: "id" },
   { name: "reviews", conflict: "id" },
+  { name: "goals", conflict: "id" },
+  { name: "daily_focus", conflict: "id" },
 ] as const;
 
 const deleteTables = [...exportTables].reverse();
@@ -114,3 +117,29 @@ export async function deleteDailyOSData() {
 
 
 
+
+/**
+ * 엑셀·시트에서 바로 열 수 있는 CSV. 활동·지출·수입·할 일을 날짜순 한 표로 만든다.
+ * 백업(복원)용은 JSON이고, 이것은 보기·분석용이다.
+ */
+export function downloadDailyOSCsv(payload: DailyOSExportPayload) {
+  const rows: string[][] = [["날짜", "시간", "종류", "제목", "분류", "금액", "함께한 사람", "장소", "메모"]];
+  const pick = (row: ExportRow, key: string) => (row[key] === null || row[key] === undefined ? "" : String(row[key]));
+  for (const row of payload.tables.life_activities ?? []) rows.push([pick(row, "activity_date"), [pick(row, "start_time").slice(0, 5), pick(row, "end_time").slice(0, 5)].filter(Boolean).join("-"), "활동", pick(row, "title"), pick(row, "category"), "", pick(row, "companions"), pick(row, "place_name"), pick(row, "memo")]);
+  for (const row of payload.tables.expense_records ?? []) rows.push([pick(row, "expense_date"), "", "지출", pick(row, "title"), EXPENSE_CATEGORY_LABELS[pick(row, "category") as keyof typeof EXPENSE_CATEGORY_LABELS] ?? pick(row, "category"), pick(row, "amount"), "", "", pick(row, "memo")]);
+  for (const row of payload.tables.income_records ?? []) rows.push([pick(row, "income_date"), "", "수입", pick(row, "title"), INCOME_CATEGORY_LABELS[pick(row, "category") as keyof typeof INCOME_CATEGORY_LABELS] ?? pick(row, "category"), pick(row, "amount"), "", "", pick(row, "memo")]);
+  for (const row of payload.tables.tasks ?? []) rows.push([pick(row, "scheduled_date") || pick(row, "due_date"), "", "할 일", pick(row, "title"), ({ todo: "남은 일", inProgress: "진행 중", done: "완료", skipped: "안 함" } as Record<string, string>)[pick(row, "status")] ?? pick(row, "status"), "", "", "", pick(row, "memo")]);
+  const [header, ...body] = rows;
+  body.sort((a, b) => b[0].localeCompare(a[0]) || a[1].localeCompare(b[1]));
+  const escape = (value: string) => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+  const csv = [header, ...body].map((line) => line.map(escape).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `dailyos-records-${payload.exportedAt.slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

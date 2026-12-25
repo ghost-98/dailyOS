@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
   title: "dailyOS",
   description: "개인 생산성과 생활 관리를 위한 PWA",
   manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "dailyOS", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +25,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: 'try{if(localStorage.getItem("dailyos-web-theme")==="dark")document.documentElement.dataset.webTheme="dark"}catch{}' }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   );
 }

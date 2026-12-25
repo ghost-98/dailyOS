@@ -12,7 +12,7 @@ type ContentBlock = Anthropic.Beta.BetaContentBlock;
 
 type ChatResult = { content: ContentBlock[]; stop_reason: string | null; error?: string };
 
-export async function callAssistant(mode: "ask" | "review", messages: Message[]): Promise<ChatResult> {
+export async function callAssistant(mode: "ask" | "review" | "report", messages: Message[]): Promise<ChatResult> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
   if (!session) throw new Error("로그인이 필요합니다.");
   const response = await fetch("/api/ai/chat", {
@@ -21,22 +21,29 @@ export async function callAssistant(mode: "ask" | "review", messages: Message[])
     body: JSON.stringify({ mode, messages }),
   });
   const payload = (await response.json()) as ChatResult & { error?: string };
-  if (!response.ok) throw new Error(payload.error ?? `AI 요청 실패 (${response.status})`);
+  if (!response.ok) throw new AssistantError(payload.error ?? `AI 요청 실패 (${response.status})`, response.status);
   return payload;
+}
+
+/** AI 요청 실패. status 503은 서버에 AI 키가 없는 경우다. */
+export class AssistantError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 export type ToolContext = InsightSources & { workoutSets: WorkoutSetRecord[] };
 
 const MAX_DAYS = 92;
 
-function clampRange(input: Record<string, unknown>) {
+function clampRange(input: Record<string, unknown>, maxDays = MAX_DAYS) {
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   let end = isDate(input.end_date) ? input.end_date : todayKey;
   let start = isDate(input.start_date) ? input.start_date : addDays(end, -29);
   if (start > end) [start, end] = [end, start];
-  if (addDays(start, MAX_DAYS - 1) < end) start = addDays(end, -(MAX_DAYS - 1));
+  if (addDays(start, maxDays - 1) < end) start = addDays(end, -(maxDays - 1));
   return { start, end };
 }
 
@@ -47,7 +54,7 @@ function runTool(name: string, rawInput: unknown, context: ToolContext): unknown
   const input = (rawInput && typeof rawInput === "object" ? rawInput : {}) as Record<string, unknown>;
 
   if (name === "get_period_summary") {
-    const { start, end } = clampRange(input);
+    const { start, end } = clampRange(input, 366);
     return summarizePeriod(buildDailyMetrics(context, start, end));
   }
 

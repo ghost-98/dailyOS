@@ -76,3 +76,17 @@
 ## 4. 사용자 검토 프로세스
 
 에이전트가 변경 사항을 구현한 후, 사용자는 브라우저에서 이를 검토합니다. 사용자가 확인하면 에이전트는 해당 브랜치에 변경 사항을 커밋하는 작업을 진행합니다.
+
+## 5. 검사와 테스트
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `npm run typecheck` | 타입 검사 |
+| `npm run lint` | 코드 규칙 검사 |
+| `npm run test:records` | 계산 로직 단위 테스트(데이터 변환·지표·반복 규칙 등) |
+| `npm run test:e2e` | Playwright 화면 흐름 테스트(데스크톱·모바일 크기) |
+
+화면 흐름 테스트 메모
+*   개발 서버(3000)가 떠 있으면 그대로 쓰고, 없으면 `npm run dev`로 띄웁니다. 다른 주소는 `E2E_BASE_URL`로 지정합니다.
+*   브라우저는 `PW_CHANNEL`로 고릅니다(예: Windows는 `PW_CHANNEL=msedge`). 비우면 Playwright 기본 Chromium을 쓰며, 처음 한 번 `npx playwright install chromium`이 필요합니다.
+*   로그인이 필요한 테스트는 테스트 계정 `E2E_EMAIL`·`E2E_PASSWORD`를 줄 때만 돕니다. 실제 계정 대신 테스트 전용 계정을 쓰세요. 테스트는 화면을 열어 보기만 하고 저장·삭제는 하지 않습니다.
