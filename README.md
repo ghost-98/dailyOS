@@ -55,4 +55,5 @@ AI 기능(기록 비서, 회고 초안)은 서버 환경 변수 `ANTHROPIC_API_K
 - `docs/maintenance.md`: 모듈 책임, 정리 범위와 유지보수 점검
 - `docs/remove-local-models.md`: (일회성) 예전 라즈베리파이 로컬 모델 정리 절차
 - `docs/raspberry-pi-deploy.md`: 라즈베리파이 배포 순서
+- `AGENTS.md`: Sites(vinext) 배포 규칙 — 탭 이동 우회 플러그인(`deploy/sites/`) 포함
 - `docs/dailyos-ui-design.md`: UI 디자인 방향
